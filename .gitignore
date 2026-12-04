@@ -1,0 +1,38 @@
+# Build artifacts
+build/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+
+# Qt Creator & C++ tooling
+CMakeLists.txt.user*
+*.autosave
+.qtc_clangd/
+.cache/
+compile_commands.json
+
+# Visual Studio & IDEs
+.vs/
+.vscode/
+.idea/
+*.sln
+*.vcxproj*
+*.user
+*.suo
+
+# Compiled binaries & intermediates
+*.obj
+*.o
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.exe
+*.dll
+
+# Generated QDoc output (source .qdoc and .qdocconf are tracked)
+docs/html/
+
+# OS files
+.DS_Store
+Thumbs.db
