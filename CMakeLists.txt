@@ -10,10 +10,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(Qt6 REQUIRED COMPONENTS Core Quick)
 find_package(Felgo REQUIRED)
 
-if(COMMAND qt_policy)
-    if(POLICY QTP0004)
-        qt_policy(SET QTP0004 NEW)
-    endif()
+if(COMMAND qt_policy AND Qt6_VERSION VERSION_GREATER_EQUAL "6.8.0")
+    qt_policy(SET QTP0004 NEW)
 endif()
 
 # Felgo 4 product metadata (replaces legacy qml/config.json)
@@ -25,6 +23,23 @@ set(PRODUCT_STAGE "test")
 set(PRODUCT_LICENSE_KEY "")
 set(FELGO_PLUGINS)
 
+function(kubedrop_enable_warnings target)
+    target_compile_options(${target} PRIVATE
+        $<$<CXX_COMPILER_ID:MSVC>:/W4>
+        $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
+    )
+endfunction()
+
+# Pure C++ core library (no Qt dependency)
+add_library(KubeDropCore STATIC
+    src/core/Tetromino.h
+    src/core/Board.h
+    src/core/Board.cpp
+)
+target_include_directories(KubeDropCore PUBLIC src)
+kubedrop_enable_warnings(KubeDropCore)
+
+# Felgo application executable
 set(QML_FILES
     qml/Main.qml
 )
@@ -45,14 +60,22 @@ qt_add_qml_module(appKubeDrop
 target_compile_definitions(appKubeDrop
     PRIVATE $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
 )
-
-target_compile_options(appKubeDrop PRIVATE
-    $<$<CXX_COMPILER_ID:MSVC>:/W4>
-    $<$<NOT:$<CXX_COMPILER_ID:MSVC>>:-Wall -Wextra -Wpedantic>
-)
+kubedrop_enable_warnings(appKubeDrop)
 
 target_link_libraries(appKubeDrop PRIVATE
+    KubeDropCore
     Felgo
     Qt6::Core
     Qt6::Quick
 )
+
+# Unit tests
+include(CTest)
+if(BUILD_TESTING)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+
+    add_executable(TestCore tests/TestCore.cpp)
+    target_link_libraries(TestCore PRIVATE KubeDropCore Qt6::Test)
+    kubedrop_enable_warnings(TestCore)
+    add_test(NAME TestCore COMMAND TestCore)
+endif()
