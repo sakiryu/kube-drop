@@ -77,8 +77,29 @@ target_link_libraries(KubeDropEngine PUBLIC
 kubedrop_enable_warnings(KubeDropEngine)
 
 # 3. Felgo application executable
+set_source_files_properties(qml/common/Theme.qml
+    PROPERTIES QT_QML_SINGLETON_TYPE TRUE
+)
+
 set(QML_FILES
     qml/Main.qml
+    qml/common/Theme.qml
+    qml/components/ActionButton.qml
+    qml/components/BlockCell.qml
+    qml/components/BoardView.qml
+    qml/components/PiecePreview.qml
+    qml/components/StatusOverlay.qml
+    qml/scenes/MenuScene.qml
+    qml/scenes/PlayScene.qml
+)
+
+set(ASSET_FILES
+    assets/audio/clear.wav
+    assets/audio/levelup.wav
+    assets/audio/lock.wav
+    assets/audio/move.wav
+    assets/audio/over.wav
+    assets/audio/rotate.wav
 )
 
 qt_add_executable(appKubeDrop
@@ -91,6 +112,7 @@ qt_add_qml_module(appKubeDrop
     URI KubeDropUI
     VERSION 1.0
     QML_FILES ${QML_FILES}
+    RESOURCES ${ASSET_FILES}
     NO_RESOURCE_TARGET_PATH
 )
 
