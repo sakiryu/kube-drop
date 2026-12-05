@@ -165,6 +165,50 @@ int Board::clearRows(const std::vector<int> &rows)
 }
 
 /*!
+    Returns \c true if at least one locked block sits above an empty cell in its
+    column and can fall when Gravity Pulse is triggered.
+*/
+bool Board::canCascade() const
+{
+    for (int col = 0; col < Columns; ++col) {
+        bool sawEmpty = false;
+        for (int row = Rows - 1; row >= 0; --row) {
+            if (cellAt(col, row) == PieceType::None) {
+                sawEmpty = true;
+            } else if (sawEmpty) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/*!
+    Collapses every locked block straight down within its column to fill all gaps
+    below it. Returns the number of blocks that moved downward.
+*/
+int Board::applyGravityCascade()
+{
+    int movedCount = 0;
+    for (int col = 0; col < Columns; ++col) {
+        int writeRow = Rows - 1;
+        for (int readRow = Rows - 1; readRow >= 0; --readRow) {
+            const PieceType cell = cellAt(col, readRow);
+            if (cell == PieceType::None) {
+                continue;
+            }
+            if (writeRow != readRow) {
+                setCell(col, writeRow, cell);
+                setCell(col, readRow, PieceType::None);
+                ++movedCount;
+            }
+            --writeRow;
+        }
+    }
+    return movedCount;
+}
+
+/*!
     Returns the lowest valid row coordinate where \a piece can drop vertically.
 */
 int Board::ghostY(const PieceState &piece) const

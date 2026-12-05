@@ -23,6 +23,7 @@ private slots:
     void sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp();
     void pauseDuringLineClearingTransitionsOnce();
     void lockDelayResetCapPreventsInfiniteStall();
+    void gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece();
     void stopResetsSessionStateCleanly();
     void topOutTransitionsToOver();
 };
@@ -284,6 +285,56 @@ void TestEngine::lockDelayResetCapPreventsInfiniteStall()
     }
 
     QCOMPARE(lockSpy.count(), 1);
+}
+
+void TestEngine::gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece()
+{
+    Engine engine;
+    engine.setSeed(303);
+    engine.start(Engine::Mode::Endless);
+
+    QCOMPARE(engine.pulseCharge(), 0);
+    QVERIFY(!engine.pulseReady());
+    QVERIFY(!engine.triggerPulse());
+
+    // Charge to full; firing on a flat board must refuse without wasting charge.
+    engine.setPulseCharge(Engine::PulseChargeTarget);
+    QVERIFY(engine.pulseReady());
+    QVERIFY(!engine.pulseAvailable());
+    QVERIFY(!engine.triggerPulse());
+    QCOMPARE(engine.pulseCharge(), Engine::PulseChargeTarget);
+
+    // Build a row with one gap at (col 9, row 19) and a floating block directly above it.
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::J);
+    }
+    engine.m_board.setCell(9, 17, PieceType::L);
+    engine.updatePulseAvailability();
+    QVERIFY(engine.pulseAvailable());
+
+    const PieceState activeBefore = engine.activePiece();
+    QSignalSpy pulseSpy(&engine, &Engine::pulseTriggered);
+    QSignalSpy clearSpy(&engine, &Engine::linesCleared);
+
+    QVERIFY(engine.triggerPulse());
+    QCOMPARE(engine.pulseCharge(), 0);
+    QCOMPARE(engine.state(), Engine::State::LineClearing);
+    QCOMPARE(pulseSpy.count(), 1);
+    QCOMPARE(pulseSpy.at(0).at(0).toInt(), 1); // 1 block settled
+    QCOMPARE(pulseSpy.at(0).at(1).toInt(), 1); // 1 cascade row formed
+    QCOMPARE(clearSpy.count(), 1);
+
+    // Completing the cascade awards base + pulse bonus, keeps active piece, and does not
+    // self-charge.
+    const int scoreBefore = engine.score();
+    engine.finishLineClear();
+    QCOMPARE(engine.state(), Engine::State::Playing);
+    QCOMPARE(engine.lines(), 1);
+    QCOMPARE(engine.score(), scoreBefore + 100 + 150);
+    QCOMPARE(engine.pulseCharge(), 0);
+    QCOMPARE(engine.activePiece().type, activeBefore.type);
+    QCOMPARE(engine.activePiece().x, activeBefore.x);
+    QCOMPARE(engine.activePiece().y, activeBefore.y);
 }
 
 void TestEngine::stopResetsSessionStateCleanly()

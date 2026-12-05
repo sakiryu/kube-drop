@@ -27,6 +27,8 @@ public:
 
     std::vector<int> fullRows() const;
     int clearRows(const std::vector<int> &rows);
+    bool canCascade() const;
+    int applyGravityCascade();
 
     int ghostY(const PieceState &piece) const;
 

@@ -38,6 +38,10 @@ class Engine : public QObject
     Q_PROPERTY(int holdPiece READ holdPiece NOTIFY holdPieceChanged FINAL)
     Q_PROPERTY(bool canHold READ canHold NOTIFY canHoldChanged FINAL)
     Q_PROPERTY(int combo READ combo NOTIFY comboChanged FINAL)
+    Q_PROPERTY(int pulseCharge READ pulseCharge NOTIFY pulseChanged FINAL)
+    Q_PROPERTY(int pulseTarget READ pulseTarget CONSTANT FINAL)
+    Q_PROPERTY(bool pulseReady READ pulseReady NOTIFY pulseChanged FINAL)
+    Q_PROPERTY(bool pulseAvailable READ pulseAvailable NOTIFY pulseChanged FINAL)
 
 public:
     enum class State { Idle, Playing, Paused, LineClearing, Over, Victory };
@@ -48,6 +52,7 @@ public:
 
     static constexpr int SprintTargetLines = 40;
     static constexpr int LinesPerLevel = 10;
+    static constexpr int PulseChargeTarget = 4;
     static constexpr int LockDelayMs = 400;
     static constexpr int LineClearDelayMs = 220;
     static constexpr int MaxLockResets = 12;
@@ -70,6 +75,10 @@ public:
     int holdPiece() const noexcept;
     bool canHold() const noexcept;
     int combo() const noexcept;
+    int pulseCharge() const noexcept;
+    int pulseTarget() const noexcept;
+    bool pulseReady() const noexcept;
+    bool pulseAvailable() const noexcept;
 
     Q_INVOKABLE void start(Mode mode = Mode::Endless);
     Q_INVOKABLE void restart();
@@ -84,6 +93,7 @@ public:
     Q_INVOKABLE bool rotateClockwise();
     Q_INVOKABLE bool rotateCounterClockwise();
     Q_INVOKABLE bool hold();
+    Q_INVOKABLE bool triggerPulse();
 
     void setSeed(std::uint32_t seed);
     const Board &board() const noexcept;
@@ -101,10 +111,12 @@ signals:
     void holdPieceChanged();
     void canHoldChanged();
     void comboChanged();
+    void pulseChanged();
 
     void pieceMoved();
     void pieceRotated();
     void pieceLocked(int dropDistance, bool hardDropped);
+    void pulseTriggered(int settledCells, int cascadeLines);
     void linesCleared(int count, int combo, const QVariantList &rows);
     void levelUp(int newLevel);
     void ended(int finalScore, int totalLines);
@@ -123,6 +135,8 @@ private:
     void setCombo(int newCombo);
     void setCanHold(bool allowed);
     void setHoldPiece(PieceType piece);
+    void setPulseCharge(int charge);
+    void updatePulseAvailability();
 
     void refillBag();
     PieceType takeNextPiece();
@@ -169,6 +183,9 @@ private:
     int m_level = 1;
     int m_lines = 0;
     int m_combo = -1;
+    int m_pulseCharge = 0;
+    bool m_pulseAvailable = false;
+    bool m_isPulseClear = false;
     int m_accumulatedElapsedMs = 0;
     bool m_stopwatchRunning = false;
 };

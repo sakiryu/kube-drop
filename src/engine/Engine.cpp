@@ -160,6 +160,26 @@ int Engine::combo() const noexcept
     return std::max(0, m_combo);
 }
 
+int Engine::pulseCharge() const noexcept
+{
+    return m_pulseCharge;
+}
+
+int Engine::pulseTarget() const noexcept
+{
+    return PulseChargeTarget;
+}
+
+bool Engine::pulseReady() const noexcept
+{
+    return m_pulseCharge >= PulseChargeTarget;
+}
+
+bool Engine::pulseAvailable() const noexcept
+{
+    return m_pulseAvailable;
+}
+
 /*!
     Starts a fresh round in \a mode, clearing the board, resetting stats and
     timers, and spawning the initial piece from a freshly shuffled 7-bag.
@@ -177,6 +197,7 @@ void Engine::start(Mode mode)
     m_board.clear();
     m_bag.clear();
     m_pendingClearRows.clear();
+    m_isPulseClear = false;
     m_remainingGravityMs = 0;
     m_remainingLockMs = 0;
     m_lockResets = 0;
@@ -188,6 +209,7 @@ void Engine::start(Mode mode)
     setLevel(1);
     m_lines = 0;
     setCombo(-1);
+    setPulseCharge(0);
 
     if (modeDidChange) {
         emit modeChanged();
@@ -246,6 +268,7 @@ void Engine::stop()
     m_bag.clear();
     m_pendingClearRows.clear();
     m_activePiece = PieceState{};
+    m_isPulseClear = false;
     m_lockResets = 0;
     m_lowestPieceY = 0;
     m_remainingGravityMs = 0;
@@ -257,6 +280,7 @@ void Engine::stop()
     setLevel(1);
     setLines(0);
     setCombo(-1);
+    setPulseCharge(0);
 
     if (nextPiece() != prevNext) {
         emit nextPieceChanged();
@@ -307,6 +331,7 @@ void Engine::setPaused(bool paused)
         stopTimers();
         pauseStopwatch();
         setState(State::Paused);
+        updatePulseAvailability();
         return;
     }
 
@@ -315,6 +340,7 @@ void Engine::setPaused(bool paused)
     }
 
     m_state = State::Playing;
+    updatePulseAvailability();
     startStopwatch();
 
     const int gravityDelay =
@@ -460,6 +486,59 @@ bool Engine::hold()
 }
 
 /*!
+    Fires the Gravity Pulse when fully charged and the board contains at least
+    one gap below a locked block. Collapses all floating blocks straight down
+    and triggers cascade line clears (with bonus points) if any rows fill.
+*/
+bool Engine::triggerPulse()
+{
+    if (m_state != State::Playing || !pulseReady() || !m_board.canCascade()) {
+        return false;
+    }
+
+    const int settledCells = m_board.applyGravityCascade();
+    m_pulseCharge = 0;
+    m_pulseAvailable = false;
+
+    m_pendingClearRows = m_board.fullRows();
+    if (!m_pendingClearRows.empty()) {
+        m_isPulseClear = true;
+        m_gravityTimer.stop();
+        m_lockTimer.stop();
+
+        const int cascadeCount = static_cast<int>(m_pendingClearRows.size());
+        if (m_mode == Mode::Sprint40 && (m_lines + cascadeCount) >= SprintTargetLines) {
+            pauseStopwatch();
+        }
+
+        m_state = State::LineClearing;
+        syncModel();
+
+        QVariantList rowList;
+        rowList.reserve(static_cast<qsizetype>(m_pendingClearRows.size()));
+        for (int row : m_pendingClearRows) {
+            rowList.append(row);
+        }
+
+        const int nextCombo = m_combo + 1;
+        setCombo(nextCombo);
+
+        m_clearTimer.start(LineClearDelayMs);
+        emit pulseChanged();
+        emit stateChanged();
+        emit pulseTriggered(settledCells, cascadeCount);
+        emit linesCleared(cascadeCount, combo(), rowList);
+        return true;
+    }
+
+    refreshLockTimer(false);
+    syncModel();
+    emit pulseChanged();
+    emit pulseTriggered(settledCells, 0);
+    return true;
+}
+
+/*!
     Seeds the internal 7-bag generator for deterministic testing.
 */
 void Engine::setSeed(std::uint32_t seed)
@@ -568,6 +647,29 @@ void Engine::setHoldPiece(PieceType piece)
     emit holdPieceChanged();
 }
 
+void Engine::setPulseCharge(int charge)
+{
+    const int clamped = std::clamp(charge, 0, PulseChargeTarget);
+    const bool nextAvailable =
+        (m_state == State::Playing) && (clamped >= PulseChargeTarget) && m_board.canCascade();
+    if (m_pulseCharge == clamped && m_pulseAvailable == nextAvailable) {
+        return;
+    }
+    m_pulseCharge = clamped;
+    m_pulseAvailable = nextAvailable;
+    emit pulseChanged();
+}
+
+void Engine::updatePulseAvailability()
+{
+    const bool nextAvailable = (m_state == State::Playing) && pulseReady() && m_board.canCascade();
+    if (m_pulseAvailable == nextAvailable) {
+        return;
+    }
+    m_pulseAvailable = nextAvailable;
+    emit pulseChanged();
+}
+
 void Engine::refillBag()
 {
     std::array<PieceType, PieceTypeCount> bag = {PieceType::I, PieceType::O, PieceType::T,
@@ -604,6 +706,7 @@ bool Engine::spawnPieceType(PieceType type, bool emitTopOut)
         pauseStopwatch();
         if (emitTopOut) {
             m_state = State::Over;
+            updatePulseAvailability();
             syncModel();
             emit stateChanged();
             emit ended(m_score, m_lines);
@@ -729,6 +832,7 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
         stopTimers();
         pauseStopwatch();
         m_state = State::Over;
+        updatePulseAvailability();
         syncModel();
         emit stateChanged();
         emit pieceLocked(dropDistance, hardDropped);
@@ -740,6 +844,7 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
 
     m_pendingClearRows = m_board.fullRows();
     if (!m_pendingClearRows.empty()) {
+        m_isPulseClear = false;
         m_gravityTimer.stop();
 
         // Freeze Sprint40 stopwatch immediately so the clear animation does not pad winning time.
@@ -749,6 +854,7 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
         }
 
         m_state = State::LineClearing;
+        updatePulseAvailability();
         syncModel();
 
         QVariantList rowList;
@@ -771,6 +877,7 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
     const PieceType nextType = takeNextPiece();
     if (!spawnPieceType(nextType, false)) {
         m_state = State::Over;
+        updatePulseAvailability();
         syncModel();
         emit stateChanged();
         emit pieceLocked(dropDistance, hardDropped);
@@ -778,6 +885,7 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
         return;
     }
 
+    updatePulseAvailability();
     syncModel();
     m_gravityTimer.start(gravityIntervalMs(m_level));
     refreshLockTimer(false);
@@ -791,6 +899,9 @@ void Engine::finishLineClear(bool pauseAfter)
         return;
     }
 
+    const bool wasPulseClear = m_isPulseClear;
+    m_isPulseClear = false;
+
     const int clearedCount = m_board.clearRows(m_pendingClearRows);
     m_pendingClearRows.clear();
 
@@ -798,16 +909,23 @@ void Engine::finishLineClear(bool pauseAfter)
     if (clearedCount > 0) {
         const int basePoints = lineClearPoints(clearedCount, m_level);
         const int comboBonus = (m_combo > 0) ? (50 * m_combo * m_level) : 0;
-        setScore(m_score + basePoints + comboBonus);
+        const int pulseBonus = wasPulseClear ? (150 * clearedCount * m_level) : 0;
+        setScore(m_score + basePoints + comboBonus + pulseBonus);
 
         const int newTotalLines = m_lines + clearedCount;
         setLines(newTotalLines);
+
+        if (!wasPulseClear) {
+            m_pulseCharge = std::min(PulseChargeTarget, m_pulseCharge + clearedCount);
+        }
 
         if (m_mode == Mode::Sprint40 && m_lines >= SprintTargetLines) {
             stopTimers();
             pauseStopwatch();
             m_state = State::Victory;
+            m_pulseAvailable = false;
             syncModel();
+            emit pulseChanged();
             emit stateChanged();
             emit won(elapsedMs(), m_score);
             return;
@@ -820,16 +938,23 @@ void Engine::finishLineClear(bool pauseAfter)
         }
     }
 
-    const PieceType nextType = takeNextPiece();
-    if (!spawnPieceType(nextType, false)) {
-        m_state = State::Over;
-        syncModel();
-        emit stateChanged();
-        if (didLevelUp) {
-            emit levelUp(m_level);
+    // Preserve an in-flight piece across a Gravity Pulse cascade clear.
+    if (m_activePiece.type == PieceType::None) {
+        const PieceType nextType = takeNextPiece();
+        if (!spawnPieceType(nextType, false)) {
+            m_state = State::Over;
+            m_pulseAvailable = false;
+            syncModel();
+            if (!wasPulseClear && clearedCount > 0) {
+                emit pulseChanged();
+            }
+            emit stateChanged();
+            if (didLevelUp) {
+                emit levelUp(m_level);
+            }
+            emit ended(m_score, m_lines);
+            return;
         }
-        emit ended(m_score, m_lines);
-        return;
     }
 
     if (pauseAfter) {
@@ -838,7 +963,12 @@ void Engine::finishLineClear(bool pauseAfter)
         stopTimers();
         pauseStopwatch();
         m_state = State::Paused;
+        const bool prevAvailable = m_pulseAvailable;
+        m_pulseAvailable = false;
         syncModel();
+        if ((!wasPulseClear && clearedCount > 0) || prevAvailable != m_pulseAvailable) {
+            emit pulseChanged();
+        }
         emit stateChanged();
         if (didLevelUp) {
             emit levelUp(m_level);
@@ -847,9 +977,14 @@ void Engine::finishLineClear(bool pauseAfter)
     }
 
     m_state = State::Playing;
+    const bool prevAvailable = m_pulseAvailable;
+    m_pulseAvailable = pulseReady() && m_board.canCascade();
     syncModel();
     m_gravityTimer.start(gravityIntervalMs(m_level));
     refreshLockTimer(false);
+    if ((!wasPulseClear && clearedCount > 0) || prevAvailable != m_pulseAvailable) {
+        emit pulseChanged();
+    }
     emit stateChanged();
     if (didLevelUp) {
         emit levelUp(m_level);

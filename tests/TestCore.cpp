@@ -16,6 +16,7 @@ private slots:
     void wallBoundsAndCollision();
     void lockPieceWritesCellsAndDetectsTopOut();
     void clearNonContiguousTopAndInvalidRows();
+    void gravityCascadeCompactsFloatingBlocks();
     void ghostProjectionStopsAboveStack();
     void srsWallKicksForIAndJLSTZ();
 };
@@ -134,6 +135,34 @@ void TestCore::clearNonContiguousTopAndInvalidRows()
     QCOMPARE(board.cellAt(2, 15), PieceType::None);
     QCOMPARE(board.cellAt(0, 0), PieceType::None);
     QVERIFY(board.fullRows().empty());
+}
+
+void TestCore::gravityCascadeCompactsFloatingBlocks()
+{
+    Board board;
+    QVERIFY(!board.canCascade());
+    QCOMPARE(board.applyGravityCascade(), 0);
+
+    // Already grounded blocks on the bottom row cannot cascade.
+    board.setCell(0, 19, PieceType::I);
+    board.setCell(1, 19, PieceType::O);
+    QVERIFY(!board.canCascade());
+
+    // Place floating blocks above gaps in two columns.
+    board.setCell(0, 17, PieceType::T); // gap at row 18
+    board.setCell(0, 15, PieceType::L); // gap at row 16
+    board.setCell(4, 10, PieceType::S); // empty below all the way to row 19
+    QVERIFY(board.canCascade());
+
+    const int moved = board.applyGravityCascade();
+    QCOMPARE(moved, 3);
+    QCOMPARE(board.cellAt(0, 19), PieceType::I);
+    QCOMPARE(board.cellAt(0, 18), PieceType::T);
+    QCOMPARE(board.cellAt(0, 17), PieceType::L);
+    QCOMPARE(board.cellAt(0, 15), PieceType::None);
+    QCOMPARE(board.cellAt(4, 19), PieceType::S);
+    QCOMPARE(board.cellAt(4, 10), PieceType::None);
+    QVERIFY(!board.canCascade());
 }
 
 void TestCore::ghostProjectionStopsAboveStack()
