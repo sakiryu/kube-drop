@@ -1,42 +1,57 @@
 #include "Board.h"
 
-#include <algorithm>
 #include <array>
 
 namespace KubeDrop {
 
-Board::Board()
-{
-    clear();
-}
+/*!
+    \class KubeDrop::Board
+    \inmodule KubeDrop
+    \brief Pure C++ 10x20 grid storing locked blocks and enforcing placement rules.
 
+    Board has no Qt dependencies so collision checks, locking, ghost projection,
+    and line-clearing rules remain deterministic and trivially unit-testable.
+*/
+
+/*!
+    Resets every cell on the board to PieceType::None.
+*/
 void Board::clear()
 {
     m_cells.fill(PieceType::None);
 }
 
+/*!
+    Returns the piece type stored at (\a col, \a row), or PieceType::None if out of bounds.
+*/
 PieceType Board::cellAt(int col, int row) const
 {
-    if (col < 0 || col >= kColumns || row < 0 || row >= kRows) {
+    if (col < 0 || col >= Columns || row < 0 || row >= Rows) {
         return PieceType::None;
     }
     return m_cells[static_cast<std::size_t>(indexOf(col, row))];
 }
 
+/*!
+    Writes \a type into (\a col, \a row) when the coordinates are within bounds.
+*/
 void Board::setCell(int col, int row, PieceType type)
 {
-    if (col < 0 || col >= kColumns || row < 0 || row >= kRows) {
+    if (col < 0 || col >= Columns || row < 0 || row >= Rows) {
         return;
     }
     m_cells[static_cast<std::size_t>(indexOf(col, row))] = type;
 }
 
+/*!
+    Returns \c true if every column in \a row contains a locked block.
+*/
 bool Board::isRowFull(int row) const
 {
-    if (row < 0 || row >= kRows) {
+    if (row < 0 || row >= Rows) {
         return false;
     }
-    for (int col = 0; col < kColumns; ++col) {
+    for (int col = 0; col < Columns; ++col) {
         if (cellAt(col, row) == PieceType::None) {
             return false;
         }
@@ -44,6 +59,11 @@ bool Board::isRowFull(int row) const
     return true;
 }
 
+/*!
+    Returns \c true if \a piece fits without leaving the left/right/bottom walls
+    or colliding with locked blocks. Cells above row 0 are permitted during spawn
+    and rotation.
+*/
 bool Board::canPlace(const PieceState &piece) const
 {
     if (piece.type == PieceType::None) {
@@ -52,10 +72,9 @@ bool Board::canPlace(const PieceState &piece) const
 
     const ShapeCells cells = pieceCells(piece);
     for (const CellOffset &cell : cells) {
-        if (cell.x < 0 || cell.x >= kColumns || cell.y >= kRows) {
+        if (cell.x < 0 || cell.x >= Columns || cell.y >= Rows) {
             return false;
         }
-        // Cells above the skyline (y < 0) are permitted while spawning/rotating.
         if (cell.y >= 0 && cellAt(cell.x, cell.y) != PieceType::None) {
             return false;
         }
@@ -63,8 +82,16 @@ bool Board::canPlace(const PieceState &piece) const
     return true;
 }
 
+/*!
+    Locks \a piece into the board. Returns \c true if all cells landed within the
+    visible grid, or \c false if \a piece is empty or any cell locked above row 0.
+*/
 bool Board::lockPiece(const PieceState &piece)
 {
+    if (piece.type == PieceType::None) {
+        return false;
+    }
+
     bool fullyInside = true;
     const ShapeCells cells = pieceCells(piece);
     for (const CellOffset &cell : cells) {
@@ -77,11 +104,14 @@ bool Board::lockPiece(const PieceState &piece)
     return fullyInside;
 }
 
+/*!
+    Returns a sorted list (top to bottom) of all completely filled row indices.
+*/
 std::vector<int> Board::fullRows() const
 {
     std::vector<int> rows;
     rows.reserve(4);
-    for (int row = 0; row < kRows; ++row) {
+    for (int row = 0; row < Rows; ++row) {
         if (isRowFull(row)) {
             rows.push_back(row);
         }
@@ -89,16 +119,20 @@ std::vector<int> Board::fullRows() const
     return rows;
 }
 
+/*!
+    Clears the unique valid indices listed in \a rows, shifts upper rows downward,
+    and returns the number of cleared rows.
+*/
 int Board::clearRows(const std::vector<int> &rows)
 {
     if (rows.empty()) {
         return 0;
     }
 
-    std::array<bool, kRows> toRemove{};
+    std::array<bool, Rows> toRemove{};
     int clearedCount = 0;
     for (int row : rows) {
-        if (row >= 0 && row < kRows && !toRemove[static_cast<std::size_t>(row)]) {
+        if (row >= 0 && row < Rows && !toRemove[static_cast<std::size_t>(row)]) {
             toRemove[static_cast<std::size_t>(row)] = true;
             ++clearedCount;
         }
@@ -108,13 +142,13 @@ int Board::clearRows(const std::vector<int> &rows)
         return 0;
     }
 
-    int writeRow = kRows - 1;
-    for (int readRow = kRows - 1; readRow >= 0; --readRow) {
+    int writeRow = Rows - 1;
+    for (int readRow = Rows - 1; readRow >= 0; --readRow) {
         if (toRemove[static_cast<std::size_t>(readRow)]) {
             continue;
         }
         if (writeRow != readRow) {
-            for (int col = 0; col < kColumns; ++col) {
+            for (int col = 0; col < Columns; ++col) {
                 setCell(col, writeRow, cellAt(col, readRow));
             }
         }
@@ -122,7 +156,7 @@ int Board::clearRows(const std::vector<int> &rows)
     }
 
     for (int row = writeRow; row >= 0; --row) {
-        for (int col = 0; col < kColumns; ++col) {
+        for (int col = 0; col < Columns; ++col) {
             setCell(col, row, PieceType::None);
         }
     }
@@ -130,6 +164,9 @@ int Board::clearRows(const std::vector<int> &rows)
     return clearedCount;
 }
 
+/*!
+    Returns the lowest valid row coordinate where \a piece can drop vertically.
+*/
 int Board::ghostY(const PieceState &piece) const
 {
     if (!canPlace(piece)) {

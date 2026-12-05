@@ -1,8 +1,9 @@
 #pragma once
 
-#include "core/Board.h"
-#include "model/BoardModel.h"
+#include "Board.h"
+#include "BoardModel.h"
 
+#include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
@@ -13,36 +14,30 @@
 #include <random>
 #include <vector>
 
+class TestEngine;
+
 namespace KubeDrop {
 
-/*!
-    \class KubeDrop::Engine
-    \brief Single QML-exposed controller driving the KubeDrop simulation loop.
-
-    Engine coordinates the 7-bag piece generator, SRS rotation with wall kicks,
-    lock delay, gravity timing, Hold/Next slots, scoring, and Endless/Sprint40
-    modes. QML interacts exclusively through its properties, invokable actions,
-    and feedback signals.
-*/
-class Engine : public QObject {
+class Engine : public QObject
+{
     Q_OBJECT
     QML_ELEMENT
 
-    Q_PROPERTY(KubeDrop::BoardModel *boardModel READ boardModel CONSTANT)
-    Q_PROPERTY(int columns READ columns CONSTANT)
-    Q_PROPERTY(int rows READ rows CONSTANT)
-    Q_PROPERTY(int targetLines READ targetLines CONSTANT)
-    Q_PROPERTY(State state READ state NOTIFY stateChanged)
-    Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged)
-    Q_PROPERTY(int score READ score NOTIFY scoreChanged)
-    Q_PROPERTY(int level READ level NOTIFY levelChanged)
-    Q_PROPERTY(int lines READ lines NOTIFY linesChanged)
-    Q_PROPERTY(int remainingLines READ remainingLines NOTIFY linesChanged)
-    Q_PROPERTY(int elapsedMs READ elapsedMs NOTIFY elapsedMsChanged)
-    Q_PROPERTY(int nextPiece READ nextPiece NOTIFY nextPieceChanged)
-    Q_PROPERTY(int holdPiece READ holdPiece NOTIFY holdPieceChanged)
-    Q_PROPERTY(bool canHold READ canHold NOTIFY canHoldChanged)
-    Q_PROPERTY(int combo READ combo NOTIFY comboChanged)
+    Q_PROPERTY(KubeDrop::BoardModel *boardModel READ boardModel CONSTANT FINAL)
+    Q_PROPERTY(int columns READ columns CONSTANT FINAL)
+    Q_PROPERTY(int rows READ rows CONSTANT FINAL)
+    Q_PROPERTY(int targetLines READ targetLines CONSTANT FINAL)
+    Q_PROPERTY(State state READ state NOTIFY stateChanged FINAL)
+    Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged FINAL)
+    Q_PROPERTY(int score READ score NOTIFY scoreChanged FINAL)
+    Q_PROPERTY(int level READ level NOTIFY levelChanged FINAL)
+    Q_PROPERTY(int lines READ lines NOTIFY linesChanged FINAL)
+    Q_PROPERTY(int remainingLines READ remainingLines NOTIFY remainingLinesChanged FINAL)
+    Q_PROPERTY(int elapsedMs READ elapsedMs NOTIFY elapsedMsChanged FINAL)
+    Q_PROPERTY(int nextPiece READ nextPiece NOTIFY nextPieceChanged FINAL)
+    Q_PROPERTY(int holdPiece READ holdPiece NOTIFY holdPieceChanged FINAL)
+    Q_PROPERTY(bool canHold READ canHold NOTIFY canHoldChanged FINAL)
+    Q_PROPERTY(int combo READ combo NOTIFY comboChanged FINAL)
 
 public:
     enum class State { Idle, Playing, Paused, LineClearing, Over, Victory };
@@ -51,15 +46,15 @@ public:
     enum class Mode { Endless, Sprint40 };
     Q_ENUM(Mode)
 
-    static constexpr int kSprintTargetLines = 40;
-    static constexpr int kLinesPerLevel = 10;
-    static constexpr int kLockDelayMs = 400;
-    static constexpr int kLineClearDelayMs = 220;
-    static constexpr int kMaxLockResets = 12;
+    static constexpr int SprintTargetLines = 40;
+    static constexpr int LinesPerLevel = 10;
+    static constexpr int LockDelayMs = 400;
+    static constexpr int LineClearDelayMs = 220;
+    static constexpr int MaxLockResets = 12;
 
     explicit Engine(QObject *parent = nullptr);
 
-    BoardModel *boardModel();
+    BoardModel *boardModel() const noexcept;
     int columns() const noexcept;
     int rows() const noexcept;
     int targetLines() const noexcept;
@@ -90,10 +85,7 @@ public:
     Q_INVOKABLE bool rotateCounterClockwise();
     Q_INVOKABLE bool hold();
 
-    // Deterministic helpers intended for unit tests.
     void setSeed(std::uint32_t seed);
-    void stepGravity();
-    void completePendingLineClear();
     const Board &board() const noexcept;
     PieceState activePiece() const noexcept;
 
@@ -103,6 +95,7 @@ signals:
     void scoreChanged();
     void levelChanged();
     void linesChanged();
+    void remainingLinesChanged();
     void elapsedMsChanged();
     void nextPieceChanged();
     void holdPieceChanged();
@@ -118,6 +111,8 @@ signals:
     void won(int elapsedMs, int finalScore);
 
 private:
+    friend class ::TestEngine;
+
     static int gravityIntervalMs(int level) noexcept;
     static int lineClearPoints(int count, int level) noexcept;
 
@@ -127,26 +122,32 @@ private:
     void setLines(int newLines);
     void setCombo(int newCombo);
     void setCanHold(bool allowed);
+    void setHoldPiece(PieceType piece);
 
     void refillBag();
     PieceType takeNextPiece();
-    bool spawnNextPiece();
+    bool spawnPieceType(PieceType type, bool emitTopOut);
     bool tryMove(int dx, int dy);
     bool tryRotate(int delta);
     bool isGrounded() const;
-    void refreshLockTimer(bool resetGrace);
+    bool refreshLockTimer(bool isManipulation);
+    void stepGravity();
     void lockActivePiece(int dropDistance, bool hardDropped);
-    void finishLineClear();
+    void finishLineClear(bool pauseAfter = false);
+    void startStopwatch();
+    void pauseStopwatch();
+    void resetStopwatch();
     void syncModel();
     void stopTimers();
 
     Board m_board;
-    BoardModel m_boardModel;
+    BoardModel *m_boardModel = nullptr;
 
     QTimer m_gravityTimer;
     QTimer m_lockTimer;
     QTimer m_clearTimer;
     QTimer m_clockTimer;
+    QElapsedTimer m_stopwatch;
 
     std::mt19937 m_rng;
     std::deque<PieceType> m_bag;
@@ -158,6 +159,9 @@ private:
     PieceType m_holdPiece = PieceType::None;
     bool m_canHold = true;
     int m_lockResets = 0;
+    int m_lowestPieceY = 0;
+    int m_remainingGravityMs = 0;
+    int m_remainingLockMs = 0;
 
     std::vector<int> m_pendingClearRows;
 
@@ -165,7 +169,8 @@ private:
     int m_level = 1;
     int m_lines = 0;
     int m_combo = -1;
-    int m_elapsedMs = 0;
+    int m_accumulatedElapsedMs = 0;
+    bool m_stopwatchRunning = false;
 };
 
 } // namespace KubeDrop

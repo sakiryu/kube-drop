@@ -1,105 +1,67 @@
-#include "engine/Engine.h"
+#include "Engine.h"
 
+#include <QAbstractItemModelTester>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QSet>
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
 using namespace KubeDrop;
 
-class TestEngine : public QObject {
+class TestEngine : public QObject
+{
     Q_OBJECT
 
 private slots:
-    void sevenBagContainsAllSevenPieces();
-    void holdSwapsOncePerTurn();
-    void hardDropIncreasesScoreAndLocks();
-    void pauseAndResumeToggleState();
-    void boardModelReflectsActiveAndGhostCells();
+    void qmlModuleInstantiatesEngine();
+    void boardModelPassesQtModelTester();
+    void sevenBagContainsAllSevenPiecesAcrossMultipleBags();
+    void movementSoftDropAndRotation();
+    void holdFirstAndSubsequentSwaps();
+    void lineClearScoringComboAndLevelUp();
+    void sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp();
+    void pauseDuringLineClearingTransitionsOnce();
+    void lockDelayResetCapPreventsInfiniteStall();
+    void stopResetsSessionStateCleanly();
     void topOutTransitionsToOver();
 };
 
-void TestEngine::sevenBagContainsAllSevenPieces()
+void TestEngine::qmlModuleInstantiatesEngine()
 {
-    Engine engine;
-    engine.setSeed(42);
-    engine.start(Engine::Mode::Endless);
+    QQmlEngine qmlEngine;
+    QQmlComponent component(&qmlEngine);
+    component.setData("import KubeDrop\nEngine {}\n", QUrl());
+    QVERIFY2(component.isReady(), qPrintable(component.errorString()));
 
-    QSet<int> seen;
-    for (int i = 0; i < kPieceTypeCount; ++i) {
-        seen.insert(static_cast<int>(engine.activePiece().type));
-        engine.hardDrop();
-        engine.completePendingLineClear();
-    }
-
-    QCOMPARE(seen.size(), kPieceTypeCount);
-    QVERIFY(!seen.contains(static_cast<int>(PieceType::None)));
+    std::unique_ptr<QObject> instance(component.create());
+    QVERIFY(instance != nullptr);
+    auto *engine = qobject_cast<Engine *>(instance.get());
+    QVERIFY(engine != nullptr);
+    QCOMPARE(engine->columns(), Board::Columns);
+    QCOMPARE(engine->rows(), Board::Rows);
 }
 
-void TestEngine::holdSwapsOncePerTurn()
-{
-    Engine engine;
-    engine.setSeed(7);
-    engine.start(Engine::Mode::Endless);
-
-    const int firstType = static_cast<int>(engine.activePiece().type);
-    const int queuedNext = engine.nextPiece();
-
-    QVERIFY(engine.canHold());
-    QVERIFY(engine.hold());
-    QCOMPARE(engine.holdPiece(), firstType);
-    QCOMPARE(static_cast<int>(engine.activePiece().type), queuedNext);
-    QVERIFY(!engine.canHold());
-
-    // Second hold before locking must be rejected.
-    QVERIFY(!engine.hold());
-
-    // Locking the piece re-enables hold.
-    engine.hardDrop();
-    engine.completePendingLineClear();
-    QVERIFY(engine.canHold());
-}
-
-void TestEngine::hardDropIncreasesScoreAndLocks()
-{
-    Engine engine;
-    engine.setSeed(123);
-    engine.start(Engine::Mode::Endless);
-
-    QSignalSpy lockSpy(&engine, &Engine::pieceLocked);
-    const int initialScore = engine.score();
-
-    engine.hardDrop();
-
-    QCOMPARE(lockSpy.count(), 1);
-    QVERIFY(engine.score() > initialScore);
-}
-
-void TestEngine::pauseAndResumeToggleState()
-{
-    Engine engine;
-    engine.setSeed(99);
-    engine.start(Engine::Mode::Endless);
-    QCOMPARE(engine.state(), Engine::State::Playing);
-
-    engine.togglePause();
-    QCOMPARE(engine.state(), Engine::State::Paused);
-    QVERIFY(!engine.moveLeft());
-
-    engine.togglePause();
-    QCOMPARE(engine.state(), Engine::State::Playing);
-}
-
-void TestEngine::boardModelReflectsActiveAndGhostCells()
+void TestEngine::boardModelPassesQtModelTester()
 {
     Engine engine;
     engine.setSeed(55);
-    engine.start(Engine::Mode::Endless);
+    QAbstractItemModelTester tester(engine.boardModel(),
+                                    QAbstractItemModelTester::FailureReportingMode::QtTest);
 
-    BoardModel *model = engine.boardModel();
-    QCOMPARE(model->rowCount(), Board::kCellCount);
+    QSignalSpy dataChangedSpy(engine.boardModel(), &QAbstractItemModel::dataChanged);
+    engine.start(Engine::Mode::Endless);
+    QVERIFY(dataChangedSpy.count() > 0);
+
+    // Every dataChanged emitted by sync() must carry explicit non-empty role filters.
+    for (const QList<QVariant> &args : dataChangedSpy) {
+        const auto roles = args.at(2).value<QList<int>>();
+        QVERIFY(!roles.isEmpty());
+    }
 
     int activeCells = 0;
     int ghostCells = 0;
+    BoardModel *model = engine.boardModel();
     for (int i = 0; i < model->rowCount(); ++i) {
         const QModelIndex idx = model->index(i);
         const int type = model->data(idx, BoardModel::PieceTypeRole).toInt();
@@ -112,9 +74,236 @@ void TestEngine::boardModelReflectsActiveAndGhostCells()
             }
         }
     }
-
     QCOMPARE(activeCells, 4);
     QCOMPARE(ghostCells, 4);
+}
+
+void TestEngine::sevenBagContainsAllSevenPiecesAcrossMultipleBags()
+{
+    Engine engine;
+    engine.setSeed(42);
+    engine.start(Engine::Mode::Endless);
+
+    for (int bagIdx = 0; bagIdx < 2; ++bagIdx) {
+        QSet<int> seen;
+        for (int i = 0; i < PieceTypeCount; ++i) {
+            seen.insert(static_cast<int>(engine.activePiece().type));
+            engine.m_board.clear();
+            engine.hardDrop();
+            engine.finishLineClear();
+        }
+        QCOMPARE(seen.size(), PieceTypeCount);
+        QVERIFY(!seen.contains(static_cast<int>(PieceType::None)));
+    }
+}
+
+void TestEngine::movementSoftDropAndRotation()
+{
+    Engine engine;
+    engine.setSeed(101);
+    engine.start(Engine::Mode::Endless);
+
+    // Force a T-piece at center so rotation is deterministic.
+    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 2};
+    engine.syncModel();
+
+    QVERIFY(engine.moveLeft());
+    QCOMPARE(engine.activePiece().x, 2);
+
+    QVERIFY(engine.moveRight());
+    QCOMPARE(engine.activePiece().x, 3);
+
+    const int scoreBefore = engine.score();
+    QVERIFY(engine.softDrop());
+    QCOMPARE(engine.activePiece().y, 3);
+    QCOMPARE(engine.score(), scoreBefore + 1);
+
+    QVERIFY(engine.rotateClockwise());
+    QCOMPARE(engine.activePiece().rotation, 1);
+
+    QVERIFY(engine.rotateCounterClockwise());
+    QCOMPARE(engine.activePiece().rotation, 0);
+
+    // O-piece rotation must short-circuit with no phantom rotated signal.
+    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 2};
+    QSignalSpy rotateSpy(&engine, &Engine::pieceRotated);
+    QVERIFY(!engine.rotateClockwise());
+    QCOMPARE(rotateSpy.count(), 0);
+}
+
+void TestEngine::holdFirstAndSubsequentSwaps()
+{
+    Engine engine;
+    engine.setSeed(7);
+    engine.start(Engine::Mode::Endless);
+
+    QSignalSpy movedSpy(&engine, &Engine::pieceMoved);
+    const int firstType = static_cast<int>(engine.activePiece().type);
+    const int queuedNext = engine.nextPiece();
+
+    QVERIFY(engine.canHold());
+    QVERIFY(engine.hold());
+    QCOMPARE(engine.holdPiece(), firstType);
+    QCOMPARE(static_cast<int>(engine.activePiece().type), queuedNext);
+    QCOMPARE(movedSpy.count(), 1);
+    QVERIFY(!engine.canHold());
+    QVERIFY(!engine.hold());
+
+    // Lock piece to re-enable hold, then verify second-turn swap returns firstType.
+    engine.hardDrop();
+    engine.finishLineClear();
+    QVERIFY(engine.canHold());
+
+    const int thirdType = static_cast<int>(engine.activePiece().type);
+    QVERIFY(engine.hold());
+    QCOMPARE(engine.holdPiece(), thirdType);
+    QCOMPARE(static_cast<int>(engine.activePiece().type), firstType);
+    QCOMPARE(movedSpy.count(), 2);
+}
+
+void TestEngine::lineClearScoringComboAndLevelUp()
+{
+    Engine engine;
+    engine.setSeed(12);
+    engine.start(Engine::Mode::Endless);
+
+    QSignalSpy clearedSpy(&engine, &Engine::linesCleared);
+    QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
+
+    // Build a 9-column bottom row and drop an I-piece vertically into column 9.
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::L);
+    }
+    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16}; // occupies col 9, rows 16..19
+    engine.hardDrop();
+
+    QCOMPARE(engine.state(), Engine::State::LineClearing);
+    QCOMPARE(clearedSpy.count(), 1);
+    QCOMPARE(clearedSpy.at(0).at(0).toInt(), 1);
+    QCOMPARE(clearedSpy.at(0).at(1).toInt(), 0); // first clear = combo 0
+
+    // Verify BoardModel marks row 19 with isClearing = true.
+    const QModelIndex bottomCell = engine.boardModel()->index(19 * Board::Columns);
+    QCOMPARE(engine.boardModel()->data(bottomCell, BoardModel::IsClearingRole).toBool(), true);
+
+    engine.finishLineClear();
+    QCOMPARE(engine.state(), Engine::State::Playing);
+    QCOMPARE(engine.lines(), 1);
+    QCOMPARE(engine.score(), 100);
+
+    // Consecutive clear triggers combo = 1 (+50 bonus) and levelUp at 10 lines.
+    engine.m_lines = 9;
+    engine.m_board.clear();
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::J);
+    }
+    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
+    engine.hardDrop();
+
+    QCOMPARE(clearedSpy.count(), 2);
+    QCOMPARE(clearedSpy.at(1).at(1).toInt(), 1); // combo incremented
+
+    engine.finishLineClear();
+    QCOMPARE(engine.lines(), 10);
+    QCOMPARE(engine.level(), 2);
+    QCOMPARE(levelUpSpy.count(), 1);
+    QCOMPARE(engine.score(), 100 + 100 + 50);
+}
+
+void TestEngine::sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp()
+{
+    Engine engine;
+    engine.setSeed(33);
+
+    QSignalSpy remainingSpy(&engine, &Engine::remainingLinesChanged);
+    engine.start(Engine::Mode::Sprint40);
+    QCOMPARE(engine.remainingLines(), Engine::SprintTargetLines);
+    QCOMPARE(remainingSpy.count(), 1);
+
+    QSignalSpy wonSpy(&engine, &Engine::won);
+    QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
+
+    // Position at 39 lines (level 4) and clear the 40th line.
+    engine.m_lines = 39;
+    engine.m_level = 4;
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::S);
+    }
+    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
+    engine.hardDrop();
+    engine.finishLineClear();
+
+    QCOMPARE(engine.state(), Engine::State::Victory);
+    QCOMPARE(engine.remainingLines(), 0);
+    QCOMPARE(wonSpy.count(), 1);
+    QCOMPARE(levelUpSpy.count(), 0);
+}
+
+void TestEngine::pauseDuringLineClearingTransitionsOnce()
+{
+    Engine engine;
+    engine.setSeed(88);
+    engine.start(Engine::Mode::Endless);
+
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::T);
+    }
+    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
+    engine.hardDrop();
+    QCOMPARE(engine.state(), Engine::State::LineClearing);
+
+    QSignalSpy stateSpy(&engine, &Engine::stateChanged);
+    engine.togglePause();
+
+    QCOMPARE(engine.state(), Engine::State::Paused);
+    QCOMPARE(stateSpy.count(), 1);
+    QVERIFY(!engine.moveLeft());
+
+    engine.togglePause();
+    QCOMPARE(engine.state(), Engine::State::Playing);
+}
+
+void TestEngine::lockDelayResetCapPreventsInfiniteStall()
+{
+    Engine engine;
+    engine.setSeed(19);
+    engine.start(Engine::Mode::Endless);
+
+    // Place a grounded T-piece on the floor and slide back/forth until cap locks it.
+    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 18};
+    engine.m_lowestPieceY = 18;
+    engine.syncModel();
+
+    QSignalSpy lockSpy(&engine, &Engine::pieceLocked);
+    for (int i = 0; i < Engine::MaxLockResets + 2 && lockSpy.count() == 0; ++i) {
+        if ((i % 2) == 0) {
+            engine.moveRight();
+        } else {
+            engine.moveLeft();
+        }
+    }
+
+    QCOMPARE(lockSpy.count(), 1);
+}
+
+void TestEngine::stopResetsSessionStateCleanly()
+{
+    Engine engine;
+    engine.setSeed(77);
+    engine.start(Engine::Mode::Endless);
+    engine.hardDrop();
+    engine.finishLineClear();
+    QVERIFY(engine.score() > 0);
+
+    engine.stop();
+    QCOMPARE(engine.state(), Engine::State::Idle);
+    QCOMPARE(engine.score(), 0);
+    QCOMPARE(engine.level(), 1);
+    QCOMPARE(engine.lines(), 0);
+    QCOMPARE(engine.combo(), 0);
+    QCOMPARE(engine.holdPiece(), 0);
+    QCOMPARE(engine.nextPiece(), 0);
+    QCOMPARE(engine.elapsedMs(), 0);
 }
 
 void TestEngine::topOutTransitionsToOver()
@@ -126,12 +315,12 @@ void TestEngine::topOutTransitionsToOver()
     QSignalSpy endedSpy(&engine, &Engine::ended);
     for (int i = 0; i < 40 && engine.state() != Engine::State::Over; ++i) {
         engine.hardDrop();
-        engine.completePendingLineClear();
+        engine.finishLineClear();
     }
 
     QCOMPARE(engine.state(), Engine::State::Over);
     QCOMPARE(endedSpy.count(), 1);
 }
 
-QTEST_MAIN(TestEngine)
+QTEST_GUILESS_MAIN(TestEngine)
 #include "TestEngine.moc"

@@ -8,10 +8,11 @@ namespace KubeDrop {
 
 enum class PieceType : std::uint8_t { None = 0, I = 1, O = 2, T = 3, S = 4, Z = 5, J = 6, L = 7 };
 
-inline constexpr int kPieceTypeCount = 7;
-inline constexpr int kRotationCount = 4;
+inline constexpr int PieceTypeCount = 7;
+inline constexpr int RotationCount = 4;
 
-struct CellOffset {
+struct CellOffset
+{
     int x = 0;
     int y = 0;
 };
@@ -19,7 +20,8 @@ struct CellOffset {
 using ShapeCells = std::array<CellOffset, 4>;
 using KickOffsets = std::array<CellOffset, 5>;
 
-struct PieceState {
+struct PieceState
+{
     PieceType type = PieceType::None;
     int rotation = 0;
     int x = 0;
@@ -28,17 +30,13 @@ struct PieceState {
 
 constexpr int normalizeRotation(int rotation) noexcept
 {
-    return ((rotation % kRotationCount) + kRotationCount) % kRotationCount;
+    return ((rotation % RotationCount) + RotationCount) % RotationCount;
 }
 
-/*!
-    Returns the four local cell offsets for \a type at \a rotation (0..3)
-    following the Super Rotation System (SRS) in +y-down screen coordinates.
-*/
+// Returns the four local SRS cell offsets for type at rotation (0..3) in +y-down coordinates.
 constexpr ShapeCells pieceShape(PieceType type, int rotation) noexcept
 {
-    // Indexed by (static_cast<int>(type) - 1) and rotation [0..3].
-    constexpr std::array<std::array<ShapeCells, kRotationCount>, kPieceTypeCount> kShapes = {{
+    constexpr std::array<std::array<ShapeCells, RotationCount>, PieceTypeCount> Shapes = {{
         // I
         {{
             {{{0, 1}, {1, 1}, {2, 1}, {3, 1}}},
@@ -91,16 +89,14 @@ constexpr ShapeCells pieceShape(PieceType type, int rotation) noexcept
     }};
 
     const int index = static_cast<int>(type) - 1;
-    if (index < 0 || index >= kPieceTypeCount) {
+    if (index < 0 || index >= PieceTypeCount) {
         return {};
     }
-    return kShapes[static_cast<std::size_t>(index)]
-                  [static_cast<std::size_t>(normalizeRotation(rotation))];
+    return Shapes[static_cast<std::size_t>(index)]
+                 [static_cast<std::size_t>(normalizeRotation(rotation))];
 }
 
-/*!
-    Returns the four absolute board coordinates occupied by \a piece.
-*/
+// Returns the four absolute board coordinates occupied by piece.
 constexpr ShapeCells pieceCells(const PieceState &piece) noexcept
 {
     ShapeCells cells = pieceShape(piece.type, piece.rotation);
@@ -111,24 +107,20 @@ constexpr ShapeCells pieceCells(const PieceState &piece) noexcept
     return cells;
 }
 
-/*!
-    Returns the default spawn state for \a type at the top-center of a 10-column board.
-*/
+// Returns the default top-center spawn state for a 10-column board.
 constexpr PieceState spawnPiece(PieceType type) noexcept
 {
     const int spawnY = (type == PieceType::I) ? -1 : 0;
     return PieceState{type, 0, 3, spawnY};
 }
 
-/*!
-    Returns the five SRS wall-kick candidate offsets for rotating \a type
-    from \a fromRotation to \a toRotation (+y-down coordinates).
-*/
+// Returns the five SRS wall-kick candidate offsets for rotating type from fromRotation to
+// toRotation.
 constexpr KickOffsets wallKicks(PieceType type, int fromRotation, int toRotation) noexcept
 {
-    constexpr KickOffsets kNoKick = {{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}};
+    constexpr KickOffsets NoKick = {{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}};
     if (type == PieceType::None || type == PieceType::O) {
-        return kNoKick;
+        return NoKick;
     }
 
     const int from = normalizeRotation(fromRotation);
@@ -147,7 +139,7 @@ constexpr KickOffsets wallKicks(PieceType type, int fromRotation, int toRotation
         if ((from == 2 && to == 1) || (from == 3 && to == 0)) {
             return {{{0, 0}, {1, 0}, {-2, 0}, {1, 2}, {-2, -1}}};
         }
-        return kNoKick;
+        return NoKick;
     }
 
     // J, L, S, T, Z pieces share the standard 3x3 SRS kick table.
@@ -164,7 +156,7 @@ constexpr KickOffsets wallKicks(PieceType type, int fromRotation, int toRotation
         return {{{0, 0}, {-1, 0}, {-1, 1}, {0, -2}, {-1, -2}}};
     }
 
-    return kNoKick;
+    return NoKick;
 }
 
 } // namespace KubeDrop

@@ -7,20 +7,14 @@
 
 namespace KubeDrop {
 
-/*!
-    \class KubeDrop::Board
-    \brief Pure C++ 10x20 grid storing locked blocks and enforcing placement rules.
-
-    Board has no Qt dependencies so all collision, locking, ghost-projection,
-    and line-clearing rules remain deterministic and trivially unit-testable.
-*/
-class Board {
+class Board
+{
 public:
-    static constexpr int kColumns = 10;
-    static constexpr int kRows = 20;
-    static constexpr int kCellCount = kColumns * kRows;
+    static constexpr int Columns = 10;
+    static constexpr int Rows = 20;
+    static constexpr int CellCount = Columns * Rows;
 
-    Board();
+    Board() = default;
 
     void clear();
 
@@ -29,11 +23,6 @@ public:
 
     bool isRowFull(int row) const;
     bool canPlace(const PieceState &piece) const;
-
-    /*!
-        Writes \a piece into the board. Returns \c true if all cells landed inside
-        the visible grid, or \c false if any cell locked above the top boundary.
-    */
     bool lockPiece(const PieceState &piece);
 
     std::vector<int> fullRows() const;
@@ -44,10 +33,10 @@ public:
 private:
     static constexpr int indexOf(int col, int row) noexcept
     {
-        return row * kColumns + col;
+        return row * Columns + col;
     }
 
-    std::array<PieceType, kCellCount> m_cells{};
+    std::array<PieceType, CellCount> m_cells{};
 };
 
 } // namespace KubeDrop

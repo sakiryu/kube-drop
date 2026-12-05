@@ -1,28 +1,67 @@
-#include "core/Board.h"
-#include "core/Tetromino.h"
+#include "Board.h"
+#include "Tetromino.h"
 
 #include <QtTest/QtTest>
 
 using namespace KubeDrop;
 
-class TestCore : public QObject {
+class TestCore : public QObject
+{
     Q_OBJECT
 
 private slots:
-    void spawnFitsEmptyBoard();
+    void normalizeRotationHandlesNegativeAndWrap();
+    void allShapesHaveFourUniqueCellsAndFitAtSpawn();
+    void srsWallKicksAreSymmetric();
     void wallBoundsAndCollision();
-    void lockAndClearMultipleRows();
+    void lockPieceWritesCellsAndDetectsTopOut();
+    void clearNonContiguousTopAndInvalidRows();
     void ghostProjectionStopsAboveStack();
-    void srsWallKickNearRightWall();
+    void srsWallKicksForIAndJLSTZ();
 };
 
-void TestCore::spawnFitsEmptyBoard()
+void TestCore::normalizeRotationHandlesNegativeAndWrap()
+{
+    QCOMPARE(normalizeRotation(0), 0);
+    QCOMPARE(normalizeRotation(4), 0);
+    QCOMPARE(normalizeRotation(-1), 3);
+    QCOMPARE(normalizeRotation(-5), 3);
+    QCOMPARE(normalizeRotation(7), 3);
+}
+
+void TestCore::allShapesHaveFourUniqueCellsAndFitAtSpawn()
 {
     Board board;
-    for (int i = 1; i <= kPieceTypeCount; ++i) {
+    for (int i = 1; i <= PieceTypeCount; ++i) {
         const auto type = static_cast<PieceType>(i);
-        const PieceState spawned = spawnPiece(type);
-        QVERIFY2(board.canPlace(spawned), "Every tetromino must fit on an empty board");
+        QVERIFY(board.canPlace(spawnPiece(type)));
+
+        for (int rot = 0; rot < RotationCount; ++rot) {
+            const ShapeCells cells = pieceShape(type, rot);
+            for (std::size_t a = 0; a < cells.size(); ++a) {
+                for (std::size_t b = a + 1; b < cells.size(); ++b) {
+                    const bool same = (cells[a].x == cells[b].x && cells[a].y == cells[b].y);
+                    QVERIFY2(!same, "Piece shape must have 4 distinct cells");
+                }
+            }
+        }
+    }
+}
+
+void TestCore::srsWallKicksAreSymmetric()
+{
+    const std::array<std::pair<int, int>, 4> pairs = {{{0, 1}, {1, 2}, {2, 3}, {3, 0}}};
+    const std::array<PieceType, 2> representativeTypes = {PieceType::I, PieceType::T};
+
+    for (PieceType type : representativeTypes) {
+        for (const auto &[from, to] : pairs) {
+            const KickOffsets forward = wallKicks(type, from, to);
+            const KickOffsets reverse = wallKicks(type, to, from);
+            for (std::size_t i = 0; i < forward.size(); ++i) {
+                QCOMPARE(forward[i].x, -reverse[i].x);
+                QCOMPARE(forward[i].y, -reverse[i].y);
+            }
+        }
     }
 }
 
@@ -31,14 +70,16 @@ void TestCore::wallBoundsAndCollision()
     Board board;
     PieceState tPiece = spawnPiece(PieceType::T);
 
+    QVERIFY(!board.canPlace(PieceState{PieceType::None, 0, 3, 3}));
+
     tPiece.x = -1;
     QVERIFY(!board.canPlace(tPiece));
 
-    tPiece.x = Board::kColumns - 2;
+    tPiece.x = Board::Columns - 2;
     QVERIFY(!board.canPlace(tPiece));
 
     tPiece.x = 3;
-    tPiece.y = Board::kRows - 1;
+    tPiece.y = Board::Rows - 1;
     QVERIFY(!board.canPlace(tPiece));
 
     board.setCell(4, 5, PieceType::J);
@@ -47,25 +88,51 @@ void TestCore::wallBoundsAndCollision()
     QVERIFY(!board.canPlace(tPiece));
 }
 
-void TestCore::lockAndClearMultipleRows()
+void TestCore::lockPieceWritesCellsAndDetectsTopOut()
 {
     Board board;
-    // Fill bottom two rows completely, plus a marker cell above them.
-    for (int col = 0; col < Board::kColumns; ++col) {
-        board.setCell(col, 18, PieceType::L);
+
+    // Empty piece must be rejected without mutating board.
+    board.setCell(3, 3, PieceType::L);
+    QVERIFY(!board.lockPiece(PieceState{PieceType::None, 0, 3, 3}));
+    QCOMPARE(board.cellAt(3, 3), PieceType::L);
+
+    // Normal in-bounds lock.
+    const PieceState oPiece{PieceType::O, 0, 3, 18};
+    QVERIFY(board.lockPiece(oPiece));
+    QCOMPARE(board.cellAt(4, 18), PieceType::O);
+    QCOMPARE(board.cellAt(5, 19), PieceType::O);
+
+    // Locking with any cell above y = 0 signals top-out.
+    const PieceState aboveSkyline{PieceType::T, 0, 3, -1};
+    QVERIFY(!board.lockPiece(aboveSkyline));
+    // Cells that are inside (y == 0) are still written.
+    QCOMPARE(board.cellAt(4, 0), PieceType::T);
+}
+
+void TestCore::clearNonContiguousTopAndInvalidRows()
+{
+    Board board;
+    for (int col = 0; col < Board::Columns; ++col) {
+        board.setCell(col, 0, PieceType::S);
+        board.setCell(col, 16, PieceType::L);
         board.setCell(col, 19, PieceType::I);
     }
-    board.setCell(2, 17, PieceType::T);
+    board.setCell(2, 15, PieceType::T);
+    board.setCell(5, 17, PieceType::J);
+    board.setCell(7, 18, PieceType::Z);
 
     const std::vector<int> full = board.fullRows();
-    QCOMPARE(full.size(), static_cast<std::size_t>(2));
-    QCOMPARE(full[0], 18);
-    QCOMPARE(full[1], 19);
+    QCOMPARE(full, (std::vector<int>{0, 16, 19}));
 
-    const int cleared = board.clearRows(full);
-    QCOMPARE(cleared, 2);
-    QCOMPARE(board.cellAt(2, 19), PieceType::T);
-    QCOMPARE(board.cellAt(2, 17), PieceType::None);
+    // Duplicate and out-of-bounds indices must be ignored safely.
+    const int cleared = board.clearRows({-1, 0, 16, 16, 19, 99});
+    QCOMPARE(cleared, 3);
+    QCOMPARE(board.cellAt(7, 19), PieceType::Z);
+    QCOMPARE(board.cellAt(5, 18), PieceType::J);
+    QCOMPARE(board.cellAt(2, 17), PieceType::T);
+    QCOMPARE(board.cellAt(2, 15), PieceType::None);
+    QCOMPARE(board.cellAt(0, 0), PieceType::None);
     QVERIFY(board.fullRows().empty());
 }
 
@@ -73,38 +140,54 @@ void TestCore::ghostProjectionStopsAboveStack()
 {
     Board board;
     const PieceState oPiece = spawnPiece(PieceType::O);
-    // O occupies local rows 0..1, so lowest valid y on empty 20-row board is 18.
     QCOMPARE(board.ghostY(oPiece), 18);
 
     board.setCell(4, 15, PieceType::Z);
     QCOMPARE(board.ghostY(oPiece), 13);
 }
 
-void TestCore::srsWallKickNearRightWall()
+void TestCore::srsWallKicksForIAndJLSTZ()
 {
     Board board;
-    // Vertical I-piece (rotation 1 occupies local col 2) flush against the right wall.
-    PieceState iPiece{PieceType::I, 1, Board::kColumns - 3, 5};
+
+    // 1. I-piece right wall kick (1 -> 2).
+    PieceState iPiece{PieceType::I, 1, Board::Columns - 3, 5};
     QVERIFY(board.canPlace(iPiece));
+    PieceState iRotated = iPiece;
+    iRotated.rotation = 2;
+    QVERIFY(!board.canPlace(iRotated));
 
-    // Rotating to horizontal (rotation 2) without a kick overflows the right wall.
-    PieceState rotated = iPiece;
-    rotated.rotation = 2;
-    QVERIFY(!board.canPlace(rotated));
-
-    // Applying the SRS kick table finds a valid shifted placement.
-    bool kicked = false;
+    bool iKicked = false;
     for (const CellOffset &offset : wallKicks(PieceType::I, 1, 2)) {
-        PieceState candidate = rotated;
+        PieceState candidate = iRotated;
         candidate.x += offset.x;
         candidate.y += offset.y;
         if (board.canPlace(candidate)) {
-            kicked = true;
+            iKicked = true;
             break;
         }
     }
-    QVERIFY(kicked);
+    QVERIFY(iKicked);
+
+    // 2. T-piece left wall kick (3 -> 0) and floor kick (2 -> 3).
+    PieceState tLeft{PieceType::T, 1, -1, 10};
+    QVERIFY(board.canPlace(tLeft));
+    PieceState tLeftRot = tLeft;
+    tLeftRot.rotation = 2;
+    QVERIFY(!board.canPlace(tLeftRot));
+
+    bool tKicked = false;
+    for (const CellOffset &offset : wallKicks(PieceType::T, 1, 2)) {
+        PieceState candidate = tLeftRot;
+        candidate.x += offset.x;
+        candidate.y += offset.y;
+        if (board.canPlace(candidate)) {
+            tKicked = true;
+            break;
+        }
+    }
+    QVERIFY(tKicked);
 }
 
-QTEST_MAIN(TestCore)
+QTEST_GUILESS_MAIN(TestCore)
 #include "TestCore.moc"

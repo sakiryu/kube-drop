@@ -3,7 +3,7 @@ Language: Cpp
 BasedOnStyle: LLVM
 Standard: c++17
 
-# Qt C++ Coding Style
+# Official Qt C++ Coding Style
 IndentWidth: 4
 TabWidth: 4
 UseTab: Never
@@ -11,16 +11,17 @@ ColumnLimit: 100
 AccessModifierOffset: -4
 NamespaceIndentation: None
 PointerAlignment: Right
+BreakConstructorInitializers: BeforeComma
 
 BreakBeforeBraces: Custom
 BraceWrapping:
-  AfterClass: false
+  AfterClass: true
   AfterControlStatement: Never
   AfterEnum: false
   AfterFunction: true
   AfterNamespace: false
-  AfterStruct: false
-  AfterUnion: false
+  AfterStruct: true
+  AfterUnion: true
   BeforeCatch: false
   BeforeElse: false
 
