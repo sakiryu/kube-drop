@@ -169,7 +169,7 @@ void TestCore::srsWallKicksForIAndJLSTZ()
     }
     QVERIFY(iKicked);
 
-    // 2. T-piece left wall kick (3 -> 0) and floor kick (2 -> 3).
+    // 2. T-piece left wall kick (1 -> 2).
     PieceState tLeft{PieceType::T, 1, -1, 10};
     QVERIFY(board.canPlace(tLeft));
     PieceState tLeftRot = tLeft;

@@ -32,5 +32,5 @@ KubeDrop intentionally favors **simplicity and clarity** with a strict boundary 
 ## Prerequisites
 
 - **Felgo 4 SDK** (includes Qt 6 & CMake kits) — install to a path without spaces (e.g., `C:\Felgo`).
-- **CMake 3.21+** and a C++17 compiler (e.g., Visual Studio 2022 MSVC).
+- **CMake 3.22+** and a C++17 compiler (e.g., Visual Studio 2022 MSVC or MinGW).
 - **QDoc** (included with Qt/Felgo) to generate HTML documentation from `docs/kubedrop.qdocconf`.

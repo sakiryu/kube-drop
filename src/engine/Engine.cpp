@@ -314,7 +314,7 @@ void Engine::setPaused(bool paused)
         return;
     }
 
-    setState(State::Playing);
+    m_state = State::Playing;
     startStopwatch();
 
     const int gravityDelay =
@@ -324,6 +324,8 @@ void Engine::setPaused(bool paused)
 
     if (isGrounded()) {
         if (m_lockResets >= MaxLockResets) {
+            m_remainingLockMs = 0;
+            emit stateChanged();
             lockActivePiece(0, false);
             return;
         }
@@ -333,6 +335,8 @@ void Engine::setPaused(bool paused)
     } else {
         m_remainingLockMs = 0;
     }
+
+    emit stateChanged();
 }
 
 /*!
@@ -582,7 +586,9 @@ PieceType Engine::takeNextPiece()
     }
     const PieceType next = m_bag.front();
     m_bag.pop_front();
-    emit nextPieceChanged();
+    if (m_bag.front() != next) {
+        emit nextPieceChanged();
+    }
     return next;
 }
 
@@ -754,11 +760,10 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
         const int nextCombo = m_combo + 1;
         setCombo(nextCombo);
 
+        m_clearTimer.start(LineClearDelayMs);
         emit stateChanged();
         emit pieceLocked(dropDistance, hardDropped);
         emit linesCleared(pendingCount, combo(), rowList);
-
-        m_clearTimer.start(LineClearDelayMs);
         return;
     }
 
