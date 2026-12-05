@@ -28,58 +28,132 @@ Scene {
         }
     }
 
-    // Full-screen background filling any device aspect ratio
+    // Matte warm cream hardware casing filling any aspect ratio
     Rectangle {
         anchors.fill: root.gameWindowAnchorItem
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.bgTop }
-            GradientStop { position: 1.0; color: Theme.bgBottom }
+        color: Theme.chassis
+    }
+
+    // Hardware faceplate header strip: serial stamp + Braun-style speaker grille
+    Item {
+        id: hardwareHeader
+
+        anchors.top: parent.top
+        anchors.topMargin: 16
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 24
+        anchors.rightMargin: 24
+        height: 22
+
+        Row {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 7
+
+            Rectangle {
+                width: 8
+                height: 8
+                radius: 4
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.vermilion
+                border.width: 1.5
+                border.color: Theme.ink
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: qsTr("KD-01 // POCKET")
+                color: Theme.inkSoft
+                font.pixelSize: 10
+                font.bold: true
+                font.letterSpacing: 1.4
+            }
+        }
+
+        // Perforated pocket-console speaker grille
+        Grid {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            columns: 6
+            rows: 2
+            spacing: 4
+
+            Repeater {
+                model: 12
+
+                delegate: Rectangle {
+                    width: 3.5
+                    height: 3.5
+                    radius: 1.75
+                    color: Theme.ink
+                    opacity: 0.72
+                }
+            }
         }
     }
 
+    // Main faceplate stack
     Column {
         anchors.centerIn: parent
-        width: 300
-        spacing: 22
+        anchors.verticalCenterOffset: 10
+        width: 304
+        spacing: 18
 
-        // Brand emblem & title
+        // Brand emblem & bold geometric title
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
-            spacing: 12
+            spacing: 10
 
-            // Stylized 4-block T-emblem
+            // Chunky Bauhaus T-block emblem with hard ink shadow
             Item {
-                width: 84
-                height: 56
+                width: 92
+                height: 62
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Repeater {
                     model: [
-                        { x: 28, y: 0, color: "#C084FC" },
-                        { x: 0, y: 28, color: "#22D3EE" },
-                        { x: 28, y: 28, color: "#38BDF8" },
-                        { x: 56, y: 28, color: "#FACC15" }
+                        { x: 30, y: 0, color: "#FF4F24" },
+                        { x: 0, y: 30, color: "#00A7C4" },
+                        { x: 30, y: 30, color: "#F5B82E" },
+                        { x: 60, y: 30, color: "#2A62FF" }
                     ]
 
-                    delegate: Rectangle {
+                    delegate: Item {
                         required property var modelData
 
-                        x: modelData.x + 2
-                        y: modelData.y + 2
-                        width: 24
-                        height: 24
-                        radius: 4
-                        color: modelData.color
+                        x: modelData.x
+                        y: modelData.y
+                        width: 28
+                        height: 28
 
                         Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 2
-                            height: 5
-                            radius: 2
-                            color: "#FFFFFF"
-                            opacity: 0.34
+                            x: 2.5
+                            y: 2.5
+                            width: 26
+                            height: 26
+                            radius: 5
+                            color: Theme.ink
+                        }
+
+                        Rectangle {
+                            width: 26
+                            height: 26
+                            radius: 5
+                            color: parent.modelData.color
+                            border.width: 2
+                            border.color: Theme.ink
+
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.margins: 3
+                                height: 3
+                                radius: 1.5
+                                color: "#FFFFFF"
+                                opacity: 0.40
+                            }
                         }
                     }
                 }
@@ -88,40 +162,42 @@ Scene {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("KUBEDROP")
-                color: Theme.textPrimary
+                color: Theme.ink
                 font.pixelSize: 34
                 font.bold: true
-                font.letterSpacing: 3.0
+                font.letterSpacing: 3.5
             }
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Fast, crisp falling-block puzzle")
-                color: Theme.textMuted
-                font.pixelSize: 13
+                text: qsTr("TACTILE PUZZLE · GRAVITY PULSE")
+                color: Theme.inkSoft
+                font.pixelSize: 10
+                font.bold: true
+                font.letterSpacing: 1.4
             }
         }
 
-        // Mode picker card
+        // Recessed hardware mode-selector tray
         Rectangle {
             width: parent.width
             height: 112
             radius: Theme.radiusLarge
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.surfaceBorder
+            color: Theme.chassisInset
+            border.width: 2
+            border.color: Theme.ink
 
             Column {
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+                anchors.margins: 11
+                spacing: 9
 
                 Text {
-                    text: qsTr("SELECT MODE")
-                    color: Theme.textMuted
-                    font.pixelSize: 10
+                    text: qsTr("MODE SELECT")
+                    color: Theme.inkSoft
+                    font.pixelSize: 9
                     font.bold: true
-                    font.letterSpacing: 1.2
+                    font.letterSpacing: 1.4
                 }
 
                 Row {
@@ -131,16 +207,20 @@ Scene {
                     ActionButton {
                         width: (parent.width - 8) / 2
                         height: 38
+                        fontSize: 12
                         text: qsTr("ENDLESS")
-                        primary: root.selectedMode === Engine.Endless
+                        fillColor: root.selectedMode === Engine.Endless ? Theme.cobalt : Theme.chassisLight
+                        textColor: root.selectedMode === Engine.Endless ? Theme.chassisLight : Theme.ink
                         onClicked: root.selectedMode = Engine.Endless
                     }
 
                     ActionButton {
                         width: (parent.width - 8) / 2
                         height: 38
+                        fontSize: 12
                         text: qsTr("SPRINT 40L")
-                        primary: root.selectedMode === Engine.Sprint40
+                        fillColor: root.selectedMode === Engine.Sprint40 ? Theme.sage : Theme.chassisLight
+                        textColor: root.selectedMode === Engine.Sprint40 ? Theme.chassisLight : Theme.ink
                         onClicked: root.selectedMode = Engine.Sprint40
                     }
                 }
@@ -148,95 +228,109 @@ Scene {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: root.selectedMode === Engine.Endless
-                        ? qsTr("Survive rising gravity and chase high scores.")
-                        : qsTr("Clear 40 lines against the stopwatch.")
-                    color: Theme.textSecondary
+                        ? qsTr("Stack smart, fire Gravity Pulse, chase high scores.")
+                        : qsTr("Clear 40 lines as fast as possible against the clock.")
+                    color: Theme.inkSoft
                     font.pixelSize: 11
                 }
             }
         }
 
-        // Personal bests card (persisted via Felgo Storage)
-        Rectangle {
+        // Recessed dark LCD Personal Bests instrument screen
+        Item {
             width: parent.width
-            height: 82
-            radius: Theme.radiusLarge
-            color: Theme.surface
-            border.width: 1
-            border.color: Theme.surfaceBorder
+            height: 86
 
-            Row {
-                anchors.fill: parent
-                anchors.margins: 12
+            Rectangle {
+                x: 2.5
+                y: 2.5
+                width: parent.width - 2.5
+                height: parent.height - 2.5
+                radius: Theme.radiusLarge
+                color: Theme.ink
+            }
 
-                Column {
-                    width: parent.width / 2
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
+            Rectangle {
+                width: parent.width - 2.5
+                height: parent.height - 2.5
+                radius: Theme.radiusLarge
+                color: Theme.screen
+                border.width: 2
+                border.color: Theme.ink
 
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("BEST ENDLESS")
-                        color: Theme.textMuted
-                        font.pixelSize: 10
-                        font.bold: true
-                        font.letterSpacing: 0.8
+                Row {
+                    anchors.fill: parent
+                    anchors.margins: 10
+
+                    Column {
+                        width: parent.width / 2
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: qsTr("BEST ENDLESS")
+                            color: Theme.screenMuted
+                            font.pixelSize: 9
+                            font.bold: true
+                            font.letterSpacing: 1.0
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.bestEndlessScore > 0 ? root.bestEndlessScore : "—"
+                            color: Theme.mustard
+                            font.pixelSize: 20
+                            font.bold: true
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.bestEndlessLines > 0
+                                ? qsTr("%1 lines").arg(root.bestEndlessLines)
+                                : qsTr("No runs yet")
+                            color: Theme.screenMuted
+                            font.pixelSize: 10
+                        }
                     }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestEndlessScore > 0 ? root.bestEndlessScore : "—"
-                        color: Theme.accent
-                        font.pixelSize: 20
-                        font.bold: true
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestEndlessLines > 0
-                            ? qsTr("%1 lines").arg(root.bestEndlessLines)
-                            : qsTr("No runs yet")
-                        color: Theme.textMuted
-                        font.pixelSize: 10
-                    }
-                }
 
-                Rectangle {
-                    width: 1
-                    height: parent.height - 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.surfaceBorder
-                }
-
-                Column {
-                    width: parent.width / 2 - 1
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("BEST SPRINT 40L")
-                        color: Theme.textMuted
-                        font.pixelSize: 10
-                        font.bold: true
-                        font.letterSpacing: 0.8
+                    Rectangle {
+                        width: 1
+                        height: parent.height - 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Theme.screenDot
                     }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestSprintMs > 0 ? Theme.formatTime(root.bestSprintMs) : "—"
-                        color: Theme.success
-                        font.pixelSize: 20
-                        font.bold: true
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestSprintMs > 0 ? qsTr("40 lines cleared") : qsTr("No runs yet")
-                        color: Theme.textMuted
-                        font.pixelSize: 10
+
+                    Column {
+                        width: parent.width / 2 - 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 3
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: qsTr("BEST SPRINT")
+                            color: Theme.screenMuted
+                            font.pixelSize: 9
+                            font.bold: true
+                            font.letterSpacing: 1.0
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.bestSprintMs > 0 ? Theme.formatTime(root.bestSprintMs) : "—"
+                            color: Theme.sage
+                            font.pixelSize: 20
+                            font.bold: true
+                        }
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.bestSprintMs > 0 ? qsTr("40 lines cleared") : qsTr("No runs yet")
+                            color: Theme.screenMuted
+                            font.pixelSize: 10
+                        }
                     }
                 }
             }
         }
 
-        // Primary CTA & audio toggle
+        // Tactile mechanical PLAY & SFX keycaps
         Column {
             width: parent.width
             spacing: 10
@@ -244,19 +338,30 @@ Scene {
             ActionButton {
                 width: parent.width
                 height: 48
-                primary: true
                 fontSize: 16
-                text: qsTr("PLAY")
+                fillColor: Theme.vermilion
+                textColor: Theme.chassisLight
+                text: qsTr("START ROUND")
                 onClicked: root.startRequested(root.selectedMode)
             }
 
             ActionButton {
                 width: parent.width
-                height: 40
-                fontSize: 13
-                text: root.soundEnabled ? qsTr("SOUND: ON") : qsTr("SOUND: OFF")
+                height: 38
+                fontSize: 12
+                text: root.soundEnabled ? qsTr("AUDIO: ON") : qsTr("AUDIO: MUTED")
                 onClicked: root.soundToggled()
             }
+        }
+
+        // Signature Gravity Pulse tip
+        Text {
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            text: qsTr("Clear 4 lines to charge PULSE · press E or swipe ↑ to collapse gaps")
+            color: Theme.inkSoft
+            font.pixelSize: 10
+            wrapMode: Text.WordWrap
         }
     }
 }

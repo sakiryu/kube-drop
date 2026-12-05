@@ -4,41 +4,44 @@ import QtQuick
 QtObject {
     id: root
 
-    // Core palette (modern dark arcade slate)
-    readonly property color bgTop: "#0B1120"
-    readonly property color bgBottom: "#111B2E"
-    readonly property color surface: "#162136"
-    readonly property color surfacePressed: "#1E2D47"
-    readonly property color surfaceBorder: "#293954"
-    readonly property color boardBg: "#090F1D"
-    readonly property color boardBorder: "#334766"
-    readonly property color emptyCell: "#10192B"
-    readonly property color emptyCellBorder: "#19253B"
+    // Tactile Toy-Tech palette (warm matte hardware chassis + crisp carbon ink)
+    readonly property color chassis: "#F2ECE0"
+    readonly property color chassisLight: "#FBF8F1"
+    readonly property color chassisInset: "#E4DCD0"
+    readonly property color ink: "#1A1816"
+    readonly property color inkSoft: "#5E5850"
+    readonly property color inkLight: "#8F877C"
 
-    readonly property color textPrimary: "#F8FAFC"
-    readonly property color textSecondary: "#CBD5E1"
-    readonly property color textMuted: "#7E90AC"
+    // Recessed charcoal playfield & LCD telemetry displays
+    readonly property color screen: "#1C1B18"
+    readonly property color screenBorder: "#1A1816"
+    readonly property color screenDot: "#36332D"
+    readonly property color screenText: "#F5F0E6"
+    readonly property color screenMuted: "#8E877B"
 
-    readonly property color accent: "#38BDF8"
-    readonly property color accentPressed: "#0EA5E9"
-    readonly property color accentWarm: "#FBBF24"
-    readonly property color success: "#4ADE80"
-    readonly property color danger: "#FB7185"
+    // Signature industrial accents
+    readonly property color vermilion: "#FF4F24"
+    readonly property color vermilionSoft: "#FFD8CE"
+    readonly property color mustard: "#F5B82E"
+    readonly property color cobalt: "#2A62FF"
+    readonly property color sage: "#20A464"
+    readonly property color coral: "#E84848"
 
-    // Layout tokens
+    // Radii
     readonly property int radiusSmall: 4
-    readonly property int radiusMedium: 10
-    readonly property int radiusLarge: 14
+    readonly property int radiusMedium: 8
+    readonly property int radiusLarge: 12
 
+    // Bold matte Bauhaus toy-block palette
     function pieceColor(pieceType: int): color {
         switch (pieceType) {
-        case 1: return "#22D3EE" // I - Cyan
-        case 2: return "#FACC15" // O - Amber
-        case 3: return "#C084FC" // T - Violet
-        case 4: return "#4ADE80" // S - Emerald
-        case 5: return "#FB7185" // Z - Coral
-        case 6: return "#60A5FA" // J - Cobalt
-        case 7: return "#FB923C" // L - Tangerine
+        case 1: return "#00A7C4" // I - Cerulean
+        case 2: return "#F5B82E" // O - Bauhaus Yellow
+        case 3: return "#8B5CF6" // T - Plum Violet
+        case 4: return "#20B46A" // S - Kelly Mint
+        case 5: return "#F04E4E" // Z - Coral Red
+        case 6: return "#2B6BFF" // J - Cobalt Blue
+        case 7: return "#FF7A1A" // L - Tangerine
         default: return "transparent"
         }
     }

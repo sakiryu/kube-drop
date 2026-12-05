@@ -7,28 +7,45 @@ Item {
     id: root
 
     required property Engine engine
-    property int cellSize: 24
+    property int cellSize: 22
 
-    function showCallout(label: string, accentColor: color): void {
-        calloutText.text = label
-        calloutText.color = accentColor
+    function showCallout(label: string, pillColor: color, labelColor: color): void {
+        calloutLabel.text = label
+        calloutPill.color = pillColor
+        calloutLabel.color = labelColor
         calloutAnim.restart()
     }
 
-    implicitWidth: engine.columns * cellSize + 8
-    implicitHeight: engine.rows * cellSize + 8
+    readonly property int frameWidth: engine.columns * cellSize + 8
+    readonly property int frameHeight: engine.rows * cellSize + 8
 
+    implicitWidth: frameWidth + 3
+    implicitHeight: frameHeight + 3
+
+    // Hard mechanical frame shadow
+    Rectangle {
+        x: 3
+        y: 3
+        width: root.frameWidth
+        height: root.frameHeight
+        radius: 8
+        color: Theme.ink
+    }
+
+    // Recessed charcoal playfield well
     Rectangle {
         id: boardFrame
 
-        width: root.engine.columns * root.cellSize + 8
-        height: root.engine.rows * root.cellSize + 8
+        property bool pulseFlash: false
+
         x: 0
         y: 0
+        width: root.frameWidth
+        height: root.frameHeight
         radius: 8
-        color: Theme.boardBg
-        border.width: 2
-        border.color: Theme.boardBorder
+        color: Theme.screen
+        border.width: 2.5
+        border.color: pulseFlash ? Theme.vermilion : Theme.ink
         clip: true
 
         SequentialAnimation {
@@ -37,16 +54,52 @@ Item {
             NumberAnimation {
                 target: boardFrame
                 property: "y"
-                to: 3
-                duration: 40
+                to: 2.5
+                duration: 38
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
                 target: boardFrame
                 property: "y"
                 to: 0
-                duration: 70
+                duration: 68
                 easing.type: Easing.OutBack
+            }
+        }
+
+        SequentialAnimation {
+            id: pulseSlamAnim
+
+            PropertyAction {
+                target: boardFrame
+                property: "pulseFlash"
+                value: true
+            }
+            NumberAnimation {
+                target: boardFrame
+                property: "y"
+                to: 5
+                duration: 55
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: boardFrame
+                property: "y"
+                to: -1.5
+                duration: 70
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: boardFrame
+                property: "y"
+                to: 0
+                duration: 95
+                easing.type: Easing.OutBack
+            }
+            PropertyAction {
+                target: boardFrame
+                property: "pulseFlash"
+                value: false
             }
         }
 
@@ -70,18 +123,29 @@ Item {
             }
         }
 
-        // Floating line-clear / combo / level-up callout
-        Text {
-            id: calloutText
+        // Tactile sticker-badge callout
+        Rectangle {
+            id: calloutPill
 
             anchors.horizontalCenter: parent.horizontalCenter
-            y: parent.height * 0.36
+            y: parent.height * 0.38
+            width: calloutLabel.implicitWidth + 24
+            height: 30
+            radius: 15
             opacity: 0
-            font.pixelSize: 18
-            font.bold: true
-            font.letterSpacing: 1.4
-            style: Text.Outline
-            styleColor: "#090F1D"
+            color: Theme.mustard
+            border.width: 2
+            border.color: Theme.ink
+
+            Text {
+                id: calloutLabel
+
+                anchors.centerIn: parent
+                color: Theme.ink
+                font.pixelSize: 13
+                font.bold: true
+                font.letterSpacing: 1.2
+            }
         }
 
         ParallelAnimation {
@@ -89,17 +153,17 @@ Item {
 
             SequentialAnimation {
                 PropertyAnimation {
-                    target: calloutText
+                    target: calloutPill
                     property: "opacity"
                     from: 0.0
                     to: 1.0
-                    duration: 90
+                    duration: 80
                 }
                 PauseAnimation {
-                    duration: 420
+                    duration: 520
                 }
                 PropertyAnimation {
-                    target: calloutText
+                    target: calloutPill
                     property: "opacity"
                     to: 0.0
                     duration: 240
@@ -107,11 +171,11 @@ Item {
             }
 
             NumberAnimation {
-                target: calloutText
+                target: calloutPill
                 property: "y"
-                from: boardFrame.height * 0.40
+                from: boardFrame.height * 0.42
                 to: boardFrame.height * 0.30
-                duration: 750
+                duration: 840
                 easing.type: Easing.OutCubic
             }
         }
@@ -126,31 +190,43 @@ Item {
             }
         }
 
-        function onLinesCleared(count: int, combo: int, rows: var): void {
-            let title = ""
-            let tone = Theme.accent
-            if (count === 4) {
-                title = qsTr("KUBEDROP!")
-                tone = Theme.accentWarm
-            } else if (count === 3) {
-                title = qsTr("TRIPLE!")
-                tone = Theme.success
-            } else if (count === 2) {
-                title = qsTr("DOUBLE!")
-                tone = Theme.accent
+        function onPulseTriggered(settledCells: int, cascadeLines: int): void {
+            pulseSlamAnim.restart()
+            if (cascadeLines > 0) {
+                root.showCallout(qsTr("CASCADE ×%1!").arg(cascadeLines),
+                                 Theme.vermilion, Theme.chassisLight)
             } else {
-                title = qsTr("CLEAR")
-                tone = Theme.textPrimary
+                root.showCallout(qsTr("PULSE DROP!"), Theme.vermilion, Theme.chassisLight)
+            }
+        }
+
+        function onLinesCleared(count: int, combo: int, rows: var): void {
+            let label = qsTr("CLEAR")
+            let bg = Theme.chassisLight
+            let fg = Theme.ink
+
+            if (count === 4) {
+                label = qsTr("KUBEDROP!")
+                bg = Theme.vermilion
+                fg = Theme.chassisLight
+            } else if (count === 3) {
+                label = qsTr("TRIPLE!")
+                bg = Theme.sage
+                fg = Theme.chassisLight
+            } else if (count === 2) {
+                label = qsTr("DOUBLE!")
+                bg = Theme.mustard
+                fg = Theme.ink
             }
 
             if (combo > 0) {
-                title += "  ×" + (combo + 1)
+                label += " ×" + (combo + 1)
             }
-            root.showCallout(title, tone)
+            root.showCallout(label, bg, fg)
         }
 
         function onLevelUp(newLevel: int): void {
-            root.showCallout(qsTr("LEVEL %1").arg(newLevel), Theme.accentWarm)
+            root.showCallout(qsTr("LEVEL %1").arg(newLevel), Theme.mustard, Theme.ink)
         }
     }
 }

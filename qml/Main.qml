@@ -27,6 +27,9 @@ GameWindow {
         onPieceLocked: (dropDistance, hardDropped) => {
             lockSound.play()
         }
+        onPulseTriggered: (settledCells, cascadeLines) => {
+            pulseSound.play()
+        }
         onLinesCleared: (count, combo, rows) => {
             clearSound.play()
         }
@@ -95,6 +98,11 @@ GameWindow {
     GameSoundEffect {
         id: lockSound
         source: Qt.resolvedUrl("../assets/audio/lock.wav")
+    }
+
+    GameSoundEffect {
+        id: pulseSound
+        source: Qt.resolvedUrl("../assets/audio/pulse.wav")
     }
 
     GameSoundEffect {

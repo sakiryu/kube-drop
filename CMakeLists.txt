@@ -99,6 +99,7 @@ set(ASSET_FILES
     assets/audio/lock.wav
     assets/audio/move.wav
     assets/audio/over.wav
+    assets/audio/pulse.wav
     assets/audio/rotate.wav
 )
 

@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import KubeDropUI
 
-Rectangle {
+Item {
     id: root
 
     property string title: ""
@@ -14,61 +14,110 @@ Rectangle {
 
     readonly property var cells: Theme.previewCells(pieceType)
     readonly property color blockColor: Theme.pieceColor(pieceType)
+    readonly property bool depressed: mouseArea.pressed && root.interactive
 
-    width: 68
-    height: 70
-    radius: Theme.radiusMedium
-    color: mouseArea.pressed && interactive ? Theme.surfacePressed : Theme.surface
-    border.width: 1
-    border.color: interactive && !dimmed ? Theme.boardBorder : Theme.surfaceBorder
+    width: 66
+    height: 68
 
-    Text {
-        id: titleLabel
-
-        anchors.top: parent.top
-        anchors.topMargin: 6
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.title
-        color: Theme.textMuted
-        font.pixelSize: 10
-        font.bold: true
-        font.letterSpacing: 1.0
+    // Hard mechanical drop shadow
+    Rectangle {
+        x: 2
+        y: 2
+        width: parent.width - 2
+        height: parent.height - 2
+        radius: Theme.radiusMedium
+        color: Theme.ink
     }
 
-    Item {
-        id: gridContainer
+    // Tactile cartridge housing
+    Rectangle {
+        x: root.depressed ? 2 : 0
+        y: root.depressed ? 2 : 0
+        width: parent.width - 2
+        height: parent.height - 2
+        radius: Theme.radiusMedium
+        color: Theme.chassisLight
+        border.width: 2
+        border.color: Theme.ink
 
-        readonly property real cellSize: 12
+        Behavior on x {
+            NumberAnimation {
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+        }
 
-        width: 4 * cellSize
-        height: 2 * cellSize
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: titleLabel.bottom
-        anchors.topMargin: 10
-        opacity: root.dimmed ? 0.35 : 1.0
+        Behavior on y {
+            NumberAnimation {
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+        }
 
-        Repeater {
-            model: root.cells
+        Text {
+            id: titleLabel
 
-            delegate: Rectangle {
-                required property var modelData
+            anchors.top: parent.top
+            anchors.topMargin: 4
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: root.title
+            color: root.interactive ? Theme.vermilion : Theme.inkSoft
+            font.pixelSize: 9
+            font.bold: true
+            font.letterSpacing: 1.0
+        }
 
-                x: modelData.x * gridContainer.cellSize + 0.5
-                y: modelData.y * gridContainer.cellSize + 0.5
-                width: gridContainer.cellSize - 1
-                height: gridContainer.cellSize - 1
-                radius: 2
-                color: root.blockColor
+        // Recessed miniature dark LCD bay
+        Rectangle {
+            anchors.top: titleLabel.bottom
+            anchors.topMargin: 3
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            anchors.bottomMargin: 5
+            radius: 5
+            color: Theme.screen
+            border.width: 1.5
+            border.color: Theme.ink
 
-                Rectangle {
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.margins: 1
-                    height: 3
-                    radius: 1
-                    color: "#FFFFFF"
-                    opacity: 0.32
+            Item {
+                id: gridContainer
+
+                readonly property real cellSize: 11
+
+                width: 4 * cellSize
+                height: 2 * cellSize
+                anchors.centerIn: parent
+                opacity: root.dimmed ? 0.32 : 1.0
+
+                Repeater {
+                    model: root.cells
+
+                    delegate: Rectangle {
+                        required property var modelData
+
+                        x: modelData.x * gridContainer.cellSize + 0.5
+                        y: modelData.y * gridContainer.cellSize + 0.5
+                        width: gridContainer.cellSize - 1
+                        height: gridContainer.cellSize - 1
+                        radius: 2
+                        color: root.blockColor
+                        border.width: 1
+                        border.color: Theme.ink
+
+                        Rectangle {
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.margins: 1.5
+                            height: 2
+                            radius: 1
+                            color: "#FFFFFF"
+                            opacity: 0.38
+                        }
+                    }
                 }
             }
         }
