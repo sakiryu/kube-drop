@@ -12,9 +12,7 @@ Item {
 
     function showCallout(label: string, accentColor: color): void {
         calloutLabel.text = label
-        calloutShadow.text = label
         calloutLabel.color = accentColor
-        calloutBox.border.color = accentColor
         calloutAnim.restart()
     }
 
@@ -32,9 +30,7 @@ Item {
         height: root.frameHeight + 4
         color: "transparent"
         border.width: 2
-        border.color: boardFrame.pulseFlash
-            ? Qt.rgba(Theme.neonMagenta.r, Theme.neonMagenta.g, Theme.neonMagenta.b, 0.55)
-            : Qt.rgba(Theme.neonCyan.r, Theme.neonCyan.g, Theme.neonCyan.b, 0.25)
+        border.color: Qt.alpha(boardFrame.border.color, boardFrame.pulseFlash ? 0.55 : 0.25)
     }
 
     // Hard offset cabinet drop shadow
@@ -117,8 +113,6 @@ Item {
         }
 
         Grid {
-            id: cellGrid
-
             x: 4
             y: 4
             columns: root.engine.columns
@@ -130,6 +124,10 @@ Item {
                 model: root.engine.boardModel
 
                 delegate: BlockCell {
+                    required pieceType
+                    required isGhost
+                    required isClearing
+
                     width: root.cellSize
                     height: root.cellSize
                 }
@@ -145,19 +143,17 @@ Item {
             width: calloutLabel.implicitWidth + 22
             height: 30
             opacity: 0
-            color: Qt.rgba(Theme.bgTop.r, Theme.bgTop.g, Theme.bgTop.b, 0.92)
+            color: Qt.alpha(Theme.bgTop, 0.92)
             border.width: 2
-            border.color: Theme.neonYellow
+            border.color: calloutLabel.color
 
             Text {
-                id: calloutShadow
-
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: 2
                 anchors.verticalCenterOffset: 2
+                text: calloutLabel.text
+                font: calloutLabel.font
                 color: Theme.neonMagenta
-                font.family: Theme.fontDisplay
-                font.pixelSize: 10
                 opacity: 0.8
             }
 
@@ -175,7 +171,7 @@ Item {
             id: calloutAnim
 
             SequentialAnimation {
-                PropertyAnimation {
+                NumberAnimation {
                     target: calloutBox
                     property: "opacity"
                     from: 0.0
@@ -185,7 +181,7 @@ Item {
                 PauseAnimation {
                     duration: 560
                 }
-                PropertyAnimation {
+                NumberAnimation {
                     target: calloutBox
                     property: "opacity"
                     to: 0.0

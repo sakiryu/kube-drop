@@ -13,8 +13,14 @@ Item {
     signal clicked
 
     readonly property var cells: Theme.previewCells(pieceType)
-    readonly property color blockColor: Theme.pieceColor(pieceType)
-    readonly property bool depressed: mouseArea.pressed && root.interactive
+    property real pressShift: (mouseArea.pressed && root.interactive) ? 2 : 0
+
+    Behavior on pressShift {
+        NumberAnimation {
+            duration: 40
+            easing.type: Easing.OutQuad
+        }
+    }
 
     width: 66
     height: 68
@@ -25,34 +31,18 @@ Item {
         y: 2
         width: parent.width - 2
         height: parent.height - 2
-        color: root.interactive
-            ? Qt.rgba(Theme.neonCyan.r, Theme.neonCyan.g, Theme.neonCyan.b, 0.35)
-            : Theme.deepShadow
+        color: root.interactive ? Qt.alpha(Theme.neonCyan, 0.35) : Theme.deepShadow
     }
 
     // Crisp pixel cartridge slot
     Rectangle {
-        x: root.depressed ? 2 : 0
-        y: root.depressed ? 2 : 0
+        x: root.pressShift
+        y: root.pressShift
         width: parent.width - 2
         height: parent.height - 2
         color: Theme.panelBg
         border.width: 2
         border.color: root.interactive ? Theme.neonCyan : Theme.panelBorder
-
-        Behavior on x {
-            NumberAnimation {
-                duration: 40
-                easing.type: Easing.OutQuad
-            }
-        }
-
-        Behavior on y {
-            NumberAnimation {
-                duration: 40
-                easing.type: Easing.OutQuad
-            }
-        }
 
         Text {
             id: titleLabel
@@ -73,9 +63,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.leftMargin: 5
-            anchors.rightMargin: 5
-            anchors.bottomMargin: 5
+            anchors.margins: 5
             color: Theme.wellBg
             border.width: 1
             border.color: Theme.panelBorder
@@ -93,35 +81,15 @@ Item {
                 Repeater {
                     model: root.cells
 
-                    delegate: Rectangle {
+                    delegate: BlockCell {
                         required property var modelData
 
-                        x: modelData.x * gridContainer.cellSize + 0.5
-                        y: modelData.y * gridContainer.cellSize + 0.5
-                        width: gridContainer.cellSize - 1
-                        height: gridContainer.cellSize - 1
-                        color: root.blockColor
-                        border.width: 1
-                        border.color: Theme.deepShadow
-
-                        Rectangle {
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.margins: 1
-                            height: 2
-                            color: "#FFFFFF"
-                            opacity: 0.52
-                        }
-
-                        Rectangle {
-                            x: 1.5
-                            y: 1.5
-                            width: 2
-                            height: 2
-                            color: "#FFFFFF"
-                            opacity: 0.9
-                        }
+                        x: modelData.x * gridContainer.cellSize
+                        y: modelData.y * gridContainer.cellSize
+                        width: gridContainer.cellSize
+                        height: gridContainer.cellSize
+                        pieceType: root.pieceType
+                        showEmptyDot: false
                     }
                 }
             }

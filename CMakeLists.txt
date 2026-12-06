@@ -89,6 +89,7 @@ set(QML_FILES
     qml/components/BlockCell.qml
     qml/components/BoardView.qml
     qml/components/PiecePreview.qml
+    qml/components/StatReadout.qml
     qml/components/StatusOverlay.qml
     qml/scenes/MenuScene.qml
     qml/scenes/PlayScene.qml

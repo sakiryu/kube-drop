@@ -16,7 +16,14 @@ Item {
     signal clicked
 
     readonly property int shadowOffset: compact ? 2 : 3
-    readonly property bool depressed: mouseArea.pressed && root.active
+    property real pressShift: (mouseArea.pressed && root.active) ? shadowOffset : 0
+
+    Behavior on pressShift {
+        NumberAnimation {
+            duration: 40
+            easing.type: Easing.OutQuad
+        }
+    }
 
     implicitWidth: compact ? 44 : 160
     implicitHeight: compact ? 32 : 44
@@ -27,43 +34,25 @@ Item {
         y: root.shadowOffset
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
-        color: root.active
-            ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.45)
-            : Theme.deepShadow
+        color: root.active ? Qt.alpha(root.accentColor, 0.45) : Theme.deepShadow
     }
 
     // Sharp pixel-beveled arcade button cap
     Rectangle {
-        x: root.depressed ? root.shadowOffset : 0
-        y: root.depressed ? root.shadowOffset : 0
+        x: root.pressShift
+        y: root.pressShift
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
         color: root.active ? root.fillColor : Theme.panelInset
         border.width: 2
         border.color: root.active ? root.accentColor : Theme.panelBorder
 
-        Behavior on x {
-            NumberAnimation {
-                duration: 40
-                easing.type: Easing.OutQuad
-            }
-        }
-
-        Behavior on y {
-            NumberAnimation {
-                duration: 40
-                easing.type: Easing.OutQuad
-            }
-        }
-
         // Top crisp pixel highlight strip
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.topMargin: 2
-            anchors.leftMargin: 2
-            anchors.rightMargin: 2
+            anchors.margins: 2
             height: 2
             color: "#FFFFFF"
             opacity: root.active ? 0.24 : 0.0
@@ -74,9 +63,7 @@ Item {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            anchors.bottomMargin: 2
-            anchors.leftMargin: 2
-            anchors.rightMargin: 2
+            anchors.margins: 2
             height: 2
             color: "#000000"
             opacity: 0.35

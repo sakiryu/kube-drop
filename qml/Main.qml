@@ -17,6 +17,16 @@ GameWindow {
     }
     // qmllint enable unqualified missing-property
 
+    function returnToMenu(): void {
+        engine.stop()
+        root.state = "menu"
+    }
+
+    component Sfx: GameSoundEffect {
+        required property string clip
+        source: Qt.resolvedUrl("../assets/audio/" + clip + ".wav")
+    }
+
     screenWidth: 420
     screenHeight: 740
     state: "menu"
@@ -27,31 +37,20 @@ GameWindow {
         id: engine
 
         onStateChanged: {
-            if (engine.state === Engine.Playing) {
+            if (engine.state === Engine.Playing || engine.state === Engine.Idle) {
                 root.lastRoundWasRecord = false
             }
         }
         onPieceMoved: moveSound.play()
         onPieceRotated: rotateSound.play()
-        onPieceLocked: (dropDistance, hardDropped) => {
-            lockSound.play()
-        }
-        onPulseTriggered: (settledCells, cascadeLines) => {
-            pulseSound.play()
-        }
-        onLinesCleared: (count, combo, rows) => {
-            clearSound.play()
-        }
-        onLevelUp: newLevel => {
-            levelUpSound.play()
-        }
+        onPieceLocked: lockSound.play()
+        onPulseTriggered: pulseSound.play()
+        onLinesCleared: clearSound.play()
+        onLevelUp: levelUpSound.play()
         onEnded: (finalScore, totalLines) => {
             overSound.play()
-            if (engine.mode === Engine.Endless) {
-                root.lastRoundWasRecord = recordStore.recordEndless(finalScore, totalLines)
-            } else {
-                root.lastRoundWasRecord = false
-            }
+            root.lastRoundWasRecord = engine.mode === Engine.Endless
+                && recordStore.recordEndless(finalScore, totalLines)
         }
         onWon: (elapsedMs, finalScore) => {
             levelUpSound.play()
@@ -100,40 +99,13 @@ GameWindow {
     }
 
     // Synthesized sound effects respecting Felgo's persistent settings.soundEnabled
-    GameSoundEffect {
-        id: moveSound
-        source: Qt.resolvedUrl("../assets/audio/move.wav")
-    }
-
-    GameSoundEffect {
-        id: rotateSound
-        source: Qt.resolvedUrl("../assets/audio/rotate.wav")
-    }
-
-    GameSoundEffect {
-        id: lockSound
-        source: Qt.resolvedUrl("../assets/audio/lock.wav")
-    }
-
-    GameSoundEffect {
-        id: pulseSound
-        source: Qt.resolvedUrl("../assets/audio/pulse.wav")
-    }
-
-    GameSoundEffect {
-        id: clearSound
-        source: Qt.resolvedUrl("../assets/audio/clear.wav")
-    }
-
-    GameSoundEffect {
-        id: levelUpSound
-        source: Qt.resolvedUrl("../assets/audio/levelup.wav")
-    }
-
-    GameSoundEffect {
-        id: overSound
-        source: Qt.resolvedUrl("../assets/audio/over.wav")
-    }
+    Sfx { id: moveSound; clip: "move" }
+    Sfx { id: rotateSound; clip: "rotate" }
+    Sfx { id: lockSound; clip: "lock" }
+    Sfx { id: pulseSound; clip: "pulse" }
+    Sfx { id: clearSound; clip: "clear" }
+    Sfx { id: levelUpSound; clip: "levelup" }
+    Sfx { id: overSound; clip: "over" }
 
     // Auto-pause active play when the application pauses or moves to background
     onApplicationPaused: {
@@ -162,7 +134,6 @@ GameWindow {
         soundEnabled: root.audioEnabled
 
         onStartRequested: selectedMode => {
-            root.lastRoundWasRecord = false
             engine.start(selectedMode)
             root.state = "play"
         }
@@ -182,21 +153,14 @@ GameWindow {
         desktopHints: Qt.platform.os !== "android" && Qt.platform.os !== "ios"
         newRecord: root.lastRoundWasRecord
 
-        onMenuRequested: {
-            engine.stop()
-            root.lastRoundWasRecord = false
-            root.state = "menu"
-        }
-
+        onMenuRequested: root.returnToMenu()
         onSoundToggled: root.toggleAudio()
 
         onBackButtonPressed: {
             if (engine.state === Engine.Playing || engine.state === Engine.LineClearing) {
                 engine.setPaused(true)
             } else {
-                engine.stop()
-                root.lastRoundWasRecord = false
-                root.state = "menu"
+                root.returnToMenu()
             }
         }
     }

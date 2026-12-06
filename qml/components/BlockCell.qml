@@ -4,12 +4,15 @@ import KubeDropUI
 Item {
     id: root
 
-    required property int pieceType
-    required property bool isGhost
-    required property bool isClearing
+    property int pieceType: 0
+    property bool isGhost: false
+    property bool isClearing: false
+    property color blockColor: Theme.pieceColor(pieceType)
+    property bool showEmptyDot: true
 
-    readonly property bool isEmpty: pieceType === 0
-    readonly property color blockColor: Theme.pieceColor(pieceType)
+    readonly property bool isEmpty: blockColor.a === 0
+    readonly property int bevel: Math.max(1, Math.round(width / 10))
+    readonly property int frameBorder: width >= 26 ? 2 : 1
 
     // Subtle 2x2 pixel center pip inside empty CRT well cells
     Rectangle {
@@ -17,7 +20,7 @@ Item {
         height: 2
         anchors.centerIn: parent
         color: Theme.wellDot
-        visible: root.isEmpty
+        visible: root.showEmptyDot && root.isEmpty
     }
 
     // Crisp neon ghost outline with pixel center dot
@@ -25,9 +28,9 @@ Item {
         anchors.fill: parent
         anchors.margins: 1
         visible: !root.isEmpty && root.isGhost && !root.isClearing
-        color: Qt.rgba(root.blockColor.r, root.blockColor.g, root.blockColor.b, 0.14)
+        color: Qt.alpha(root.blockColor, 0.14)
         border.width: 1
-        border.color: Qt.rgba(root.blockColor.r, root.blockColor.g, root.blockColor.b, 0.85)
+        border.color: Qt.alpha(root.blockColor, 0.85)
 
         Rectangle {
             width: 3
@@ -38,79 +41,77 @@ Item {
         }
     }
 
-    // Classic 8-bit beveled neon jewel pixel block
+    // Canonical 8-bit beveled neon jewel pixel block (scales cleanly for 11px..28px)
     Rectangle {
-        id: solidBlock
-
         anchors.fill: parent
         anchors.margins: 0.5
         visible: !root.isEmpty && !root.isGhost
         color: root.isClearing ? "#FFFFFF" : root.blockColor
-        border.width: 1
+        border.width: root.frameBorder
         border.color: root.isClearing ? Theme.neonCyan : Theme.deepShadow
 
-        // Top 2px pixel highlight
-        Rectangle {
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 1
-            height: 2
-            color: "#FFFFFF"
-            opacity: root.isClearing ? 0.0 : 0.58
-        }
-
-        // Left 2px pixel highlight
-        Rectangle {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.margins: 1
-            width: 2
-            color: "#FFFFFF"
-            opacity: root.isClearing ? 0.0 : 0.36
-        }
-
-        // Bottom 2px pixel shade
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 1
-            height: 2
-            color: "#000000"
-            opacity: root.isClearing ? 0.0 : 0.44
-        }
-
-        // Right 2px pixel shade
-        Rectangle {
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            anchors.margins: 1
-            width: 2
-            color: "#000000"
-            opacity: root.isClearing ? 0.0 : 0.34
-        }
-
-        // Recessed inner pixel facet
-        Rectangle {
+        Item {
             anchors.fill: parent
-            anchors.margins: 4
             visible: !root.isClearing
-            color: "#000000"
-            opacity: 0.16
-        }
 
-        // Crisp 2x2 top-left retro pixel sparkle
-        Rectangle {
-            x: 2
-            y: 2
-            width: 2
-            height: 2
-            visible: !root.isClearing
-            color: "#FFFFFF"
-            opacity: 0.92
+            // Top & left pixel specular bevels
+            Rectangle {
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: root.frameBorder
+                height: root.bevel
+                color: "#FFFFFF"
+                opacity: 0.58
+            }
+            Rectangle {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.margins: root.frameBorder
+                width: root.bevel
+                color: "#FFFFFF"
+                opacity: 0.36
+            }
+
+            // Bottom & right pixel shade bevels
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: root.frameBorder
+                height: root.bevel
+                color: "#000000"
+                opacity: 0.44
+            }
+            Rectangle {
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                anchors.margins: root.frameBorder
+                width: root.bevel
+                color: "#000000"
+                opacity: 0.34
+            }
+
+            // Recessed inner pixel facet on full-size blocks
+            Rectangle {
+                visible: root.width >= 16
+                anchors.fill: parent
+                anchors.margins: root.frameBorder + root.bevel + 1
+                color: "#000000"
+                opacity: 0.16
+            }
+
+            // Crisp top-left retro pixel sparkle
+            Rectangle {
+                x: root.frameBorder + 1
+                y: root.frameBorder + 1
+                width: root.bevel
+                height: root.bevel
+                color: "#FFFFFF"
+                opacity: 0.92
+            }
         }
     }
 }

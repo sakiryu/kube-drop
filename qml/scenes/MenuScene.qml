@@ -16,6 +16,8 @@ Scene {
     signal startRequested(int mode)
     signal soundToggled
 
+    readonly property bool isEndless: selectedMode === Engine.Endless
+
     width: 360
     height: 640
     opacity: 0
@@ -81,8 +83,6 @@ Scene {
                 anchors.horizontalCenter: parent.horizontalCenter
 
                 Item {
-                    id: emblemFloat
-
                     width: 96
                     height: 64
 
@@ -126,51 +126,11 @@ Scene {
                                 color: Theme.deepShadow
                             }
 
-                            Rectangle {
+                            BlockCell {
                                 width: 28
                                 height: 28
-                                color: parent.modelData.color
-                                border.width: 2
-                                border.color: Theme.deepShadow
-
-                                Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.margins: 2
-                                    height: 3
-                                    color: "#FFFFFF"
-                                    opacity: 0.60
-                                }
-
-                                Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.bottom: parent.bottom
-                                    anchors.left: parent.left
-                                    anchors.margins: 2
-                                    width: 3
-                                    color: "#FFFFFF"
-                                    opacity: 0.35
-                                }
-
-                                Rectangle {
-                                    anchors.bottom: parent.bottom
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.margins: 2
-                                    height: 3
-                                    color: "#000000"
-                                    opacity: 0.40
-                                }
-
-                                Rectangle {
-                                    x: 4
-                                    y: 4
-                                    width: 3
-                                    height: 3
-                                    color: "#FFFFFF"
-                                    opacity: 0.95
-                                }
+                                blockColor: parent.modelData.color
+                                showEmptyDot: false
                             }
                         }
                     }
@@ -182,35 +142,24 @@ Scene {
                 width: parent.width
                 height: 40
 
-                // Deep magenta retro shadow
-                Text {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: 3
-                    anchors.verticalCenterOffset: 3
-                    text: qsTr("KUBEDROP")
-                    color: Theme.neonMagenta
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 27
-                }
+                Repeater {
+                    model: [
+                        { d: 3, c: Theme.neonMagenta },
+                        { d: 1, c: Theme.neonCyan },
+                        { d: 0, c: Theme.textPrimary }
+                    ]
 
-                // Mid cyan neon edge
-                Text {
-                    anchors.centerIn: parent
-                    anchors.horizontalCenterOffset: 1
-                    anchors.verticalCenterOffset: 1
-                    text: qsTr("KUBEDROP")
-                    color: Theme.neonCyan
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 27
-                }
+                    delegate: Text {
+                        required property var modelData
 
-                // Crisp phosphor white foreground
-                Text {
-                    anchors.centerIn: parent
-                    text: qsTr("KUBEDROP")
-                    color: Theme.textPrimary
-                    font.family: Theme.fontDisplay
-                    font.pixelSize: 27
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: modelData.d
+                        anchors.verticalCenterOffset: modelData.d
+                        text: qsTr("KUBEDROP")
+                        color: modelData.c
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 27
+                    }
                 }
             }
 
@@ -253,9 +202,9 @@ Scene {
                         height: 38
                         fontSize: 11
                         text: qsTr("ENDLESS")
-                        accentColor: root.selectedMode === Engine.Endless ? Theme.neonCyan : Theme.panelBorder
-                        fillColor: root.selectedMode === Engine.Endless ? "#122B45" : Theme.panelInset
-                        textColor: root.selectedMode === Engine.Endless ? Theme.neonCyan : Theme.textSecondary
+                        accentColor: root.isEndless ? Theme.neonCyan : Theme.panelBorder
+                        fillColor: root.isEndless ? "#122B45" : Theme.panelInset
+                        textColor: root.isEndless ? Theme.neonCyan : Theme.textSecondary
                         onClicked: root.selectedMode = Engine.Endless
                     }
 
@@ -264,16 +213,16 @@ Scene {
                         height: 38
                         fontSize: 11
                         text: qsTr("SPRINT 40L")
-                        accentColor: root.selectedMode === Engine.Sprint40 ? Theme.neonLime : Theme.panelBorder
-                        fillColor: root.selectedMode === Engine.Sprint40 ? "#0E3024" : Theme.panelInset
-                        textColor: root.selectedMode === Engine.Sprint40 ? Theme.neonLime : Theme.textSecondary
+                        accentColor: !root.isEndless ? Theme.neonLime : Theme.panelBorder
+                        fillColor: !root.isEndless ? "#0E3024" : Theme.panelInset
+                        textColor: !root.isEndless ? Theme.neonLime : Theme.textSecondary
                         onClicked: root.selectedMode = Engine.Sprint40
                     }
                 }
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: root.selectedMode === Engine.Endless
+                    text: root.isEndless
                         ? qsTr("SURVIVE RISING SPEED & FIRE PULSE")
                         : qsTr("CLEAR 40 LINES AGAINST THE CLOCK")
                     color: Theme.textSecondary
@@ -295,34 +244,17 @@ Scene {
                 anchors.fill: parent
                 anchors.margins: 10
 
-                Column {
+                StatReadout {
                     width: parent.width / 2
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("HI-SCORE")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 10
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestEndlessScore > 0 ? root.bestEndlessScore : "000000"
-                        color: Theme.neonYellow
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestEndlessLines > 0
-                            ? qsTr("%1 LINES").arg(root.bestEndlessLines)
-                            : qsTr("NO RUN YET")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 9
-                    }
+                    label: qsTr("HI-SCORE")
+                    labelSize: 10
+                    value: root.bestEndlessScore > 0 ? String(root.bestEndlessScore) : "000000"
+                    valueSize: 13
+                    valueColor: Theme.neonYellow
+                    caption: root.bestEndlessLines > 0
+                        ? qsTr("%1 LINES").arg(root.bestEndlessLines)
+                        : qsTr("NO RUN YET")
                 }
 
                 Rectangle {
@@ -332,32 +264,15 @@ Scene {
                     color: Theme.panelBorder
                 }
 
-                Column {
+                StatReadout {
                     width: parent.width / 2 - 2
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 5
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("40L RECORD")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 10
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestSprintMs > 0 ? Theme.formatTime(root.bestSprintMs) : "--:--.-"
-                        color: Theme.neonLime
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.bestSprintMs > 0 ? qsTr("40L CLEARED") : qsTr("NO RUN YET")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 9
-                    }
+                    label: qsTr("40L RECORD")
+                    labelSize: 10
+                    value: root.bestSprintMs > 0 ? Theme.formatTime(root.bestSprintMs) : "--:--.-"
+                    valueSize: 13
+                    valueColor: Theme.neonLime
+                    caption: root.bestSprintMs > 0 ? qsTr("40L CLEARED") : qsTr("NO RUN YET")
                 }
             }
         }

@@ -15,6 +15,9 @@ Scene {
     signal menuRequested
     signal soundToggled
 
+    readonly property bool isSprint: engine.mode === Engine.Sprint40
+    readonly property color modeAccent: isSprint ? Theme.neonLime : Theme.neonCyan
+
     width: 360
     height: 640
     opacity: 0
@@ -34,10 +37,8 @@ Scene {
         anchors.fill: root.gameWindowAnchorItem
     }
 
-    // Touch gesture surface (drag slide, slow drag soft-drop, flick down hard-drop, flick up PULSE, tap rotate)
+    // Touch gesture surface isolated to the playfield band (never intercepts HUD/PULSE taps)
     MouseArea {
-        id: gestureArea
-
         property real pressX: 0
         property real pressY: 0
         property real anchorX: 0
@@ -55,10 +56,8 @@ Scene {
         enabled: root.engine.state === Engine.Playing
 
         onPressed: mouse => {
-            pressX = mouse.x
-            pressY = mouse.y
-            anchorX = mouse.x
-            anchorY = mouse.y
+            pressX = anchorX = mouse.x
+            pressY = anchorY = mouse.y
             pressTime = Date.now()
             didDrag = false
         }
@@ -68,27 +67,21 @@ Scene {
                 return
             }
 
-            let dx = mouse.x - anchorX
-            while (dx >= horizontalStep) {
+            while (mouse.x - anchorX >= horizontalStep) {
                 root.engine.moveRight()
                 anchorX += horizontalStep
-                dx = mouse.x - anchorX
                 didDrag = true
             }
-            while (dx <= -horizontalStep) {
+            while (mouse.x - anchorX <= -horizontalStep) {
                 root.engine.moveLeft()
                 anchorX -= horizontalStep
-                dx = mouse.x - anchorX
                 didDrag = true
             }
 
-            const elapsed = Date.now() - pressTime
-            if (elapsed >= 160) {
-                let dy = mouse.y - anchorY
-                while (dy >= verticalStep) {
+            if (Date.now() - pressTime >= 160) {
+                while (mouse.y - anchorY >= verticalStep) {
                     root.engine.softDrop()
                     anchorY += verticalStep
-                    dy = mouse.y - anchorY
                     didDrag = true
                 }
             }
@@ -102,21 +95,14 @@ Scene {
             const totalDx = mouse.x - pressX
             const totalDy = mouse.y - pressY
             const elapsed = Date.now() - pressTime
+            const verticalDominant = Math.abs(totalDy) > Math.abs(totalDx) * 1.4
 
-            // Quick downward flick triggers hard drop.
-            if (totalDy >= 54 && Math.abs(totalDy) > Math.abs(totalDx) * 1.4 && elapsed <= 240) {
+            // Quick vertical flick triggers hard drop (down) or Gravity Pulse (up).
+            if (verticalDominant && totalDy >= 54 && elapsed <= 240) {
                 root.engine.hardDrop()
-                return
-            }
-
-            // Quick upward flick triggers Gravity Pulse when available.
-            if (totalDy <= -54 && Math.abs(totalDy) > Math.abs(totalDx) * 1.4 && elapsed <= 260) {
+            } else if (verticalDominant && totalDy <= -54 && elapsed <= 260) {
                 root.engine.triggerPulse()
-                return
-            }
-
-            // Short stationary tap rotates clockwise.
-            if (!didDrag && Math.abs(totalDx) < 14 && Math.abs(totalDy) < 14 && elapsed < 280) {
+            } else if (!didDrag && Math.abs(totalDx) < 14 && Math.abs(totalDy) < 14 && elapsed < 280) {
                 root.engine.rotateClockwise()
             }
         }
@@ -142,7 +128,6 @@ Scene {
             accentColor: Theme.panelBorder
             textColor: Theme.textSecondary
             text: qsTr("MENU")
-            fontSize: 10
             onClicked: root.menuRequested()
         }
 
@@ -153,7 +138,7 @@ Scene {
             height: 26
             color: Theme.wellBg
             border.width: 2
-            border.color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
+            border.color: root.modeAccent
 
             Row {
                 id: modeRow
@@ -165,15 +150,15 @@ Scene {
                     width: 6
                     height: 6
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
+                    color: root.modeAccent
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.engine.mode === Engine.Sprint40
+                    text: root.isSprint
                         ? qsTr("40L %1").arg(Theme.formatTime(root.engine.elapsedMs))
                         : qsTr("ENDLESS")
-                    color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
+                    color: root.modeAccent
                     font.family: Theme.fontPixel
                     font.pixelSize: 10
                     font.bold: true
@@ -192,7 +177,6 @@ Scene {
                 accentColor: root.soundEnabled ? Theme.neonCyan : Theme.panelBorder
                 textColor: root.soundEnabled ? Theme.neonCyan : Theme.textMuted
                 text: root.soundEnabled ? qsTr("SFX") : qsTr("OFF")
-                fontSize: 10
                 onClicked: root.soundToggled()
             }
 
@@ -202,7 +186,6 @@ Scene {
                 accentColor: Theme.neonYellow
                 textColor: Theme.neonYellow
                 text: root.engine.state === Engine.Paused ? ">" : "||"
-                fontSize: 10
                 onClicked: root.engine.togglePause()
             }
         }
@@ -248,69 +231,28 @@ Scene {
                 anchors.fill: parent
                 anchors.margins: 6
 
-                Column {
+                StatReadout {
                     width: parent.width * 0.46
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("SCORE")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 9
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.engine.score
-                        color: Theme.neonYellow
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 10
-                    }
+                    label: qsTr("SCORE")
+                    value: String(root.engine.score)
+                    valueColor: Theme.neonYellow
                 }
 
-                Column {
+                StatReadout {
                     width: parent.width * 0.24
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: qsTr("LVL")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 9
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.engine.level
-                        color: Theme.neonCyan
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 10
-                    }
+                    label: qsTr("LVL")
+                    value: String(root.engine.level)
+                    valueColor: Theme.neonCyan
                 }
 
-                Column {
+                StatReadout {
                     width: parent.width * 0.30
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.engine.mode === Engine.Sprint40 ? qsTr("LEFT") : qsTr("LINES")
-                        color: Theme.textMuted
-                        font.family: Theme.fontPixel
-                        font.pixelSize: 9
-                    }
-                    Text {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.engine.mode === Engine.Sprint40
-                            ? root.engine.remainingLines
-                            : root.engine.lines
-                        color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonMagenta
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 10
-                    }
+                    label: root.isSprint ? qsTr("LEFT") : qsTr("LINES")
+                    value: String(root.isSprint ? root.engine.remainingLines : root.engine.lines)
+                    valueColor: root.isSprint ? Theme.neonLime : Theme.neonMagenta
                 }
             }
         }
@@ -377,12 +319,7 @@ Scene {
 
                         width: 19
                         height: 9
-                        color: {
-                            if (!lit) {
-                                return Theme.wellBg
-                            }
-                            return root.engine.pulseReady ? Theme.neonMagenta : Theme.neonCyan
-                        }
+                        color: !lit ? Theme.wellBg : (root.engine.pulseReady ? Theme.neonMagenta : Theme.neonCyan)
                         border.width: 1
                         border.color: lit ? "#FFFFFF" : Theme.panelBorder
                     }
@@ -397,21 +334,15 @@ Scene {
             anchors.verticalCenter: parent.verticalCenter
             compact: true
             width: 98
-            height: 32
-            fontSize: 10
             active: root.engine.pulseAvailable
-            accentColor: root.engine.pulseAvailable ? Theme.neonMagenta : Theme.panelBorder
-            fillColor: root.engine.pulseAvailable ? "#3D0A33" : Theme.panelInset
-            textColor: root.engine.pulseAvailable ? Theme.textPrimary : Theme.textMuted
-            text: {
-                if (root.engine.pulseAvailable) {
-                    return root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE!")
-                }
-                if (root.engine.pulseReady) {
-                    return qsTr("NO GAPS")
-                }
-                return qsTr("%1 / %2").arg(root.engine.pulseCharge).arg(root.engine.pulseTarget)
-            }
+            accentColor: Theme.neonMagenta
+            fillColor: "#3D0A33"
+            textColor: Theme.textPrimary
+            text: root.engine.pulseAvailable
+                ? (root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE!"))
+                : (root.engine.pulseReady
+                    ? qsTr("NO GAPS")
+                    : qsTr("%1 / %2").arg(root.engine.pulseCharge).arg(root.engine.pulseTarget))
             onClicked: root.engine.triggerPulse()
         }
     }
@@ -449,85 +380,77 @@ Scene {
                 return
             }
 
-            if (event.key === Qt.Key_Escape && !event.isAutoRepeat) {
-                if (root.engine.state === Engine.Over || root.engine.state === Engine.Victory) {
+            const state = root.engine.state
+            const canPause = state === Engine.Playing
+                || state === Engine.LineClearing
+                || state === Engine.Paused
+
+            if (!event.isAutoRepeat) {
+                if (event.key === Qt.Key_Escape && (state === Engine.Over || state === Engine.Victory)) {
                     event.accepted = true
                     root.menuRequested()
                     return
                 }
-                if (root.engine.state === Engine.Playing
-                    || root.engine.state === Engine.LineClearing
-                    || root.engine.state === Engine.Paused) {
+                if ((event.key === Qt.Key_P || event.key === Qt.Key_Escape) && canPause) {
                     event.accepted = true
                     root.engine.togglePause()
                     return
                 }
             }
 
-            if (event.key === Qt.Key_P && !event.isAutoRepeat) {
-                if (root.engine.state === Engine.Playing
-                    || root.engine.state === Engine.LineClearing
-                    || root.engine.state === Engine.Paused) {
-                    event.accepted = true
-                    root.engine.togglePause()
-                }
+            if (state !== Engine.Playing) {
                 return
             }
 
-            if (root.engine.state !== Engine.Playing) {
-                return
-            }
-
+            // Repeatable movement keys
             switch (event.key) {
             case Qt.Key_Left:
             case Qt.Key_A:
-                event.accepted = true
                 root.engine.moveLeft()
-                break
+                event.accepted = true
+                return
             case Qt.Key_Right:
             case Qt.Key_D:
-                event.accepted = true
                 root.engine.moveRight()
-                break
+                event.accepted = true
+                return
             case Qt.Key_Down:
             case Qt.Key_S:
-                event.accepted = true
                 root.engine.softDrop()
-                break
+                event.accepted = true
+                return
+            }
+
+            if (event.isAutoRepeat) {
+                return
+            }
+
+            // One-shot action keys
+            switch (event.key) {
             case Qt.Key_Up:
             case Qt.Key_W:
             case Qt.Key_X:
-                if (!event.isAutoRepeat) {
-                    event.accepted = true
-                    root.engine.rotateClockwise()
-                }
+                root.engine.rotateClockwise()
+                event.accepted = true
                 break
             case Qt.Key_Z:
-                if (!event.isAutoRepeat) {
-                    event.accepted = true
-                    root.engine.rotateCounterClockwise()
-                }
+                root.engine.rotateCounterClockwise()
+                event.accepted = true
                 break
             case Qt.Key_Space:
-                if (!event.isAutoRepeat) {
-                    event.accepted = true
-                    root.engine.hardDrop()
-                }
+                root.engine.hardDrop()
+                event.accepted = true
                 break
             case Qt.Key_C:
             case Qt.Key_Shift:
-                if (!event.isAutoRepeat) {
-                    event.accepted = true
-                    root.engine.hold()
-                }
+                root.engine.hold()
+                event.accepted = true
                 break
             case Qt.Key_E:
             case Qt.Key_Return:
             case Qt.Key_Enter:
-                if (!event.isAutoRepeat) {
-                    event.accepted = true
-                    root.engine.triggerPulse()
-                }
+                root.engine.triggerPulse()
+                event.accepted = true
                 break
             }
         }
