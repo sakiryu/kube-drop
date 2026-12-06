@@ -1,11 +1,17 @@
 #include <FelgoApplication>
 #include <QApplication>
 #include <QCoreApplication>
+#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+
+    // Load bundled SIL OFL pixel arcade fonts from Qt resources.
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/PressStart2P-Regular.ttf"));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/Silkscreen-Regular.ttf"));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/Silkscreen-Bold.ttf"));
 
     FelgoApplication felgo;
     felgo.setPreservePlatformFonts(false);

@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 REQUIRED COMPONENTS Core Qml Quick Widgets)
+find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Widgets)
 find_package(Felgo REQUIRED)
 
 if(COMMAND qt_policy)
@@ -85,6 +85,7 @@ set(QML_FILES
     qml/Main.qml
     qml/common/Theme.qml
     qml/components/ActionButton.qml
+    qml/components/ArcadeBackdrop.qml
     qml/components/BlockCell.qml
     qml/components/BoardView.qml
     qml/components/PiecePreview.qml
@@ -101,6 +102,9 @@ set(ASSET_FILES
     assets/audio/over.wav
     assets/audio/pulse.wav
     assets/audio/rotate.wav
+    assets/fonts/PressStart2P-Regular.ttf
+    assets/fonts/Silkscreen-Bold.ttf
+    assets/fonts/Silkscreen-Regular.ttf
 )
 
 qt_add_executable(appKubeDrop
@@ -127,6 +131,7 @@ target_link_libraries(appKubeDrop PRIVATE
     KubeDropEngineplugin
     Felgo
     Qt6::Core
+    Qt6::Gui
     Qt6::Qml
     Qt6::Quick
     Qt6::Widgets

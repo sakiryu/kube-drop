@@ -5,79 +5,90 @@ Item {
     id: root
 
     property string text: ""
-    property color fillColor: Theme.chassisLight
-    property color textColor: Theme.ink
+    property color accentColor: Theme.neonCyan
+    property color fillColor: Theme.panelBg
+    property color textColor: Theme.textPrimary
     property bool compact: false
     property bool active: true
-    property int fontSize: compact ? 11 : 14
+    property bool useDisplayFont: false
+    property int fontSize: compact ? 10 : 12
 
     signal clicked
 
     readonly property int shadowOffset: compact ? 2 : 3
     readonly property bool depressed: mouseArea.pressed && root.active
 
-    implicitWidth: compact ? 42 : 160
+    implicitWidth: compact ? 44 : 160
     implicitHeight: compact ? 32 : 44
 
-    // Hard mechanical drop shadow
+    // Crisp pixel neon drop-shadow
     Rectangle {
         x: root.shadowOffset
         y: root.shadowOffset
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
-        radius: root.compact ? 6 : Theme.radiusMedium
-        color: Theme.ink
-        opacity: root.active ? 1.0 : 0.35
+        color: root.active
+            ? Qt.rgba(root.accentColor.r, root.accentColor.g, root.accentColor.b, 0.45)
+            : Theme.deepShadow
     }
 
-    // Physical keycap surface that depresses into its shadow
+    // Sharp pixel-beveled arcade button cap
     Rectangle {
-        id: cap
-
         x: root.depressed ? root.shadowOffset : 0
         y: root.depressed ? root.shadowOffset : 0
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
-        radius: root.compact ? 6 : Theme.radiusMedium
-        color: root.active ? root.fillColor : Theme.chassisInset
+        color: root.active ? root.fillColor : Theme.panelInset
         border.width: 2
-        border.color: Theme.ink
+        border.color: root.active ? root.accentColor : Theme.panelBorder
 
         Behavior on x {
             NumberAnimation {
-                duration: 45
+                duration: 40
                 easing.type: Easing.OutQuad
             }
         }
 
         Behavior on y {
             NumberAnimation {
-                duration: 45
+                duration: 40
                 easing.type: Easing.OutQuad
             }
         }
 
-        // Subtle plastic catchlight along top edge
+        // Top crisp pixel highlight strip
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.topMargin: 2
-            anchors.leftMargin: 5
-            anchors.rightMargin: 5
+            anchors.leftMargin: 2
+            anchors.rightMargin: 2
             height: 2
-            radius: 1
             color: "#FFFFFF"
-            opacity: root.active ? 0.32 : 0.0
+            opacity: root.active ? 0.24 : 0.0
+        }
+
+        // Bottom crisp pixel bevel shade
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottomMargin: 2
+            anchors.leftMargin: 2
+            anchors.rightMargin: 2
+            height: 2
+            color: "#000000"
+            opacity: 0.35
         }
 
         Text {
             anchors.centerIn: parent
             text: root.text
-            color: root.active ? root.textColor : Theme.inkLight
+            color: root.active ? root.textColor : Theme.textMuted
+            font.family: root.useDisplayFont ? Theme.fontDisplay : Theme.fontPixel
             font.pixelSize: root.fontSize
-            font.bold: true
-            font.letterSpacing: root.compact ? 0.4 : 1.0
+            font.bold: !root.useDisplayFont
         }
     }
 

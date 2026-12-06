@@ -9,30 +9,43 @@ Item {
     required property Engine engine
     property int cellSize: 22
 
-    function showCallout(label: string, pillColor: color, labelColor: color): void {
+    function showCallout(label: string, accentColor: color): void {
         calloutLabel.text = label
-        calloutPill.color = pillColor
-        calloutLabel.color = labelColor
+        calloutShadow.text = label
+        calloutLabel.color = accentColor
+        calloutBox.border.color = accentColor
         calloutAnim.restart()
     }
 
     readonly property int frameWidth: engine.columns * cellSize + 8
     readonly property int frameHeight: engine.rows * cellSize + 8
 
-    implicitWidth: frameWidth + 3
-    implicitHeight: frameHeight + 3
+    implicitWidth: frameWidth + 4
+    implicitHeight: frameHeight + 4
 
-    // Hard mechanical frame shadow
+    // Subtle outer neon cabinet glow halo
     Rectangle {
-        x: 3
-        y: 3
-        width: root.frameWidth
-        height: root.frameHeight
-        radius: 8
-        color: Theme.ink
+        x: -2
+        y: -2
+        width: root.frameWidth + 4
+        height: root.frameHeight + 4
+        color: "transparent"
+        border.width: 2
+        border.color: boardFrame.pulseFlash
+            ? Qt.rgba(Theme.neonMagenta.r, Theme.neonMagenta.g, Theme.neonMagenta.b, 0.55)
+            : Qt.rgba(Theme.neonCyan.r, Theme.neonCyan.g, Theme.neonCyan.b, 0.25)
     }
 
-    // Recessed charcoal playfield well
+    // Hard offset cabinet drop shadow
+    Rectangle {
+        x: 4
+        y: 4
+        width: root.frameWidth
+        height: root.frameHeight
+        color: Theme.deepShadow
+    }
+
+    // Deep CRT playfield well
     Rectangle {
         id: boardFrame
 
@@ -42,10 +55,9 @@ Item {
         y: 0
         width: root.frameWidth
         height: root.frameHeight
-        radius: 8
-        color: Theme.screen
-        border.width: 2.5
-        border.color: pulseFlash ? Theme.vermilion : Theme.ink
+        color: Theme.wellBg
+        border.width: 2
+        border.color: pulseFlash ? Theme.neonMagenta : Theme.neonCyan
         clip: true
 
         SequentialAnimation {
@@ -54,7 +66,7 @@ Item {
             NumberAnimation {
                 target: boardFrame
                 property: "y"
-                to: 2.5
+                to: 3
                 duration: 38
                 easing.type: Easing.OutQuad
             }
@@ -85,7 +97,7 @@ Item {
             NumberAnimation {
                 target: boardFrame
                 property: "y"
-                to: -1.5
+                to: -2
                 duration: 70
                 easing.type: Easing.OutQuad
             }
@@ -123,28 +135,38 @@ Item {
             }
         }
 
-        // Tactile sticker-badge callout
+        // Pixel arcade floating callout banner
         Rectangle {
-            id: calloutPill
+            id: calloutBox
 
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.38
-            width: calloutLabel.implicitWidth + 24
+            width: calloutLabel.implicitWidth + 22
             height: 30
-            radius: 15
             opacity: 0
-            color: Theme.mustard
+            color: Qt.rgba(Theme.bgTop.r, Theme.bgTop.g, Theme.bgTop.b, 0.92)
             border.width: 2
-            border.color: Theme.ink
+            border.color: Theme.neonYellow
+
+            Text {
+                id: calloutShadow
+
+                anchors.centerIn: parent
+                anchors.horizontalCenterOffset: 2
+                anchors.verticalCenterOffset: 2
+                color: Theme.neonMagenta
+                font.family: Theme.fontDisplay
+                font.pixelSize: 10
+                opacity: 0.8
+            }
 
             Text {
                 id: calloutLabel
 
                 anchors.centerIn: parent
-                color: Theme.ink
-                font.pixelSize: 13
-                font.bold: true
-                font.letterSpacing: 1.2
+                color: Theme.neonYellow
+                font.family: Theme.fontDisplay
+                font.pixelSize: 10
             }
         }
 
@@ -153,17 +175,17 @@ Item {
 
             SequentialAnimation {
                 PropertyAnimation {
-                    target: calloutPill
+                    target: calloutBox
                     property: "opacity"
                     from: 0.0
                     to: 1.0
-                    duration: 80
+                    duration: 70
                 }
                 PauseAnimation {
-                    duration: 520
+                    duration: 560
                 }
                 PropertyAnimation {
-                    target: calloutPill
+                    target: calloutBox
                     property: "opacity"
                     to: 0.0
                     duration: 240
@@ -171,11 +193,11 @@ Item {
             }
 
             NumberAnimation {
-                target: calloutPill
+                target: calloutBox
                 property: "y"
                 from: boardFrame.height * 0.42
                 to: boardFrame.height * 0.30
-                duration: 840
+                duration: 870
                 easing.type: Easing.OutCubic
             }
         }
@@ -193,40 +215,35 @@ Item {
         function onPulseTriggered(settledCells: int, cascadeLines: int): void {
             pulseSlamAnim.restart()
             if (cascadeLines > 0) {
-                root.showCallout(qsTr("CASCADE ×%1!").arg(cascadeLines),
-                                 Theme.vermilion, Theme.chassisLight)
+                root.showCallout(qsTr("CASCADE x%1!").arg(cascadeLines), Theme.neonMagenta)
             } else {
-                root.showCallout(qsTr("PULSE DROP!"), Theme.vermilion, Theme.chassisLight)
+                root.showCallout(qsTr("PULSE DROP!"), Theme.neonMagenta)
             }
         }
 
         function onLinesCleared(count: int, combo: int, rows: var): void {
-            let label = qsTr("CLEAR")
-            let bg = Theme.chassisLight
-            let fg = Theme.ink
+            let label = qsTr("CLEAR!")
+            let tone = Theme.neonCyan
 
             if (count === 4) {
                 label = qsTr("KUBEDROP!")
-                bg = Theme.vermilion
-                fg = Theme.chassisLight
+                tone = Theme.neonYellow
             } else if (count === 3) {
                 label = qsTr("TRIPLE!")
-                bg = Theme.sage
-                fg = Theme.chassisLight
+                tone = Theme.neonLime
             } else if (count === 2) {
                 label = qsTr("DOUBLE!")
-                bg = Theme.mustard
-                fg = Theme.ink
+                tone = Theme.neonCyan
             }
 
             if (combo > 0) {
-                label += " ×" + (combo + 1)
+                label += " x" + (combo + 1)
             }
-            root.showCallout(label, bg, fg)
+            root.showCallout(label, tone)
         }
 
         function onLevelUp(newLevel: int): void {
-            root.showCallout(qsTr("LEVEL %1").arg(newLevel), Theme.mustard, Theme.ink)
+            root.showCallout(qsTr("LEVEL %1!").arg(newLevel), Theme.neonYellow)
         }
     }
 }

@@ -4,44 +4,44 @@ import QtQuick
 QtObject {
     id: root
 
-    // Tactile Toy-Tech palette (warm matte hardware chassis + crisp carbon ink)
-    readonly property color chassis: "#F2ECE0"
-    readonly property color chassisLight: "#FBF8F1"
-    readonly property color chassisInset: "#E4DCD0"
-    readonly property color ink: "#1A1816"
-    readonly property color inkSoft: "#5E5850"
-    readonly property color inkLight: "#8F877C"
+    // Bundled retro pixel fonts (loaded via QFontDatabase in main.cpp)
+    readonly property string fontDisplay: "Press Start 2P"
+    readonly property string fontPixel: "Silkscreen"
 
-    // Recessed charcoal playfield & LCD telemetry displays
-    readonly property color screen: "#1C1B18"
-    readonly property color screenBorder: "#1A1816"
-    readonly property color screenDot: "#36332D"
-    readonly property color screenText: "#F5F0E6"
-    readonly property color screenMuted: "#8E877B"
+    // Midnight CRT cabinet palette
+    readonly property color bgTop: "#080316"
+    readonly property color bgMid: "#13082E"
+    readonly property color bgBottom: "#09041A"
+    readonly property color panelBg: "#12092B"
+    readonly property color panelInset: "#0B051C"
+    readonly property color panelBorder: "#442B82"
+    readonly property color wellBg: "#060212"
+    readonly property color wellDot: "#24144A"
+    readonly property color gridGlow: "#261252"
 
-    // Signature industrial accents
-    readonly property color vermilion: "#FF4F24"
-    readonly property color vermilionSoft: "#FFD8CE"
-    readonly property color mustard: "#F5B82E"
-    readonly property color cobalt: "#2A62FF"
-    readonly property color sage: "#20A464"
-    readonly property color coral: "#E84848"
+    // Phosphor text hierarchy
+    readonly property color textPrimary: "#F5F2FF"
+    readonly property color textSecondary: "#C5B8E8"
+    readonly property color textMuted: "#8470B5"
 
-    // Radii
-    readonly property int radiusSmall: 4
-    readonly property int radiusMedium: 8
-    readonly property int radiusLarge: 12
+    // Classic arcade neon accents
+    readonly property color neonCyan: "#00F5FF"
+    readonly property color neonMagenta: "#FF2A85"
+    readonly property color neonYellow: "#FFE600"
+    readonly property color neonLime: "#39FF88"
+    readonly property color neonViolet: "#B967FF"
+    readonly property color deepShadow: "#04010C"
 
-    // Bold matte Bauhaus toy-block palette
+    // 8-bit neon jewel tetromino palette
     function pieceColor(pieceType: int): color {
         switch (pieceType) {
-        case 1: return "#00A7C4" // I - Cerulean
-        case 2: return "#F5B82E" // O - Bauhaus Yellow
-        case 3: return "#8B5CF6" // T - Plum Violet
-        case 4: return "#20B46A" // S - Kelly Mint
-        case 5: return "#F04E4E" // Z - Coral Red
-        case 6: return "#2B6BFF" // J - Cobalt Blue
-        case 7: return "#FF7A1A" // L - Tangerine
+        case 1: return "#00F0FF" // I - Electric Cyan
+        case 2: return "#FFE600" // O - Arcade Gold
+        case 3: return "#C44DFF" // T - Synth Violet
+        case 4: return "#39FF88" // S - Phosphor Lime
+        case 5: return "#FF2A6D" // Z - Hot Magenta-Red
+        case 6: return "#3B82FF" // J - Arcade Cobalt
+        case 7: return "#FF8C00" // L - Retro Tangerine
         default: return "transparent"
         }
     }

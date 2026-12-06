@@ -27,168 +27,182 @@ Item {
         }
     }
 
-    // Warm dark translucent scrim
+    // Deep CRT backdrop scrim
     Rectangle {
         anchors.fill: parent
-        color: "#BF1A1816"
+        color: "#D9060212"
     }
 
-    // Absorb pointer events while modal is active
+    // Absorb pointer events while overlay is open
     MouseArea {
         anchors.fill: parent
     }
 
     Item {
-        width: 276
+        width: 282
         height: contentColumn.implicitHeight + 48
         anchors.centerIn: parent
 
-        // Hard offset shadow
+        // Neon pixel drop shadow
         Rectangle {
             x: 4
             y: 4
             width: parent.width - 4
             height: parent.height - 4
-            radius: Theme.radiusLarge
-            color: Theme.ink
+            color: root.isVictory
+                ? Qt.rgba(Theme.neonLime.r, Theme.neonLime.g, Theme.neonLime.b, 0.45)
+                : (root.isOver
+                    ? Qt.rgba(Theme.neonMagenta.r, Theme.neonMagenta.g, Theme.neonMagenta.b, 0.45)
+                    : Qt.rgba(Theme.neonCyan.r, Theme.neonCyan.g, Theme.neonCyan.b, 0.45))
         }
 
-        // Warm matte hardware card
         Rectangle {
             width: parent.width - 4
             height: parent.height - 4
-            radius: Theme.radiusLarge
-            color: Theme.chassis
-            border.width: 2.5
-            border.color: Theme.ink
+            color: Theme.panelBg
+            border.width: 2
+            border.color: root.isVictory
+                ? Theme.neonLime
+                : (root.isOver ? Theme.neonMagenta : Theme.neonCyan)
 
             Column {
                 id: contentColumn
 
                 anchors.centerIn: parent
-                width: parent.width - 36
-                spacing: 12
+                width: parent.width - 32
+                spacing: 14
 
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: {
-                        if (root.isVictory) {
-                            return qsTr("SPRINT COMPLETE")
-                        }
-                        if (root.isOver) {
-                            return qsTr("ROUND OVER")
-                        }
-                        return qsTr("PAUSED")
+                Item {
+                    width: parent.width
+                    height: 22
+
+                    Text {
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: 2
+                        anchors.verticalCenterOffset: 2
+                        text: modalHeading.text
+                        color: Theme.deepShadow
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 14
                     }
-                    color: {
-                        if (root.isVictory) {
-                            return Theme.sage
+
+                    Text {
+                        id: modalHeading
+
+                        anchors.centerIn: parent
+                        text: {
+                            if (root.isVictory) {
+                                return qsTr("STAGE CLEAR!")
+                            }
+                            if (root.isOver) {
+                                return qsTr("ROUND OVER")
+                            }
+                            return qsTr("PAUSED")
                         }
-                        if (root.isOver) {
-                            return Theme.vermilion
+                        color: {
+                            if (root.isVictory) {
+                                return Theme.neonLime
+                            }
+                            if (root.isOver) {
+                                return Theme.neonMagenta
+                            }
+                            return Theme.neonCyan
                         }
-                        return Theme.ink
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 14
                     }
-                    font.pixelSize: 20
-                    font.bold: true
-                    font.letterSpacing: 1.4
                 }
 
                 Rectangle {
                     visible: root.newRecord && (root.isOver || root.isVictory)
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: badgeText.implicitWidth + 22
+                    width: badgeText.implicitWidth + 18
                     height: 24
-                    radius: 12
-                    color: Theme.mustard
-                    border.width: 1.5
-                    border.color: Theme.ink
+                    color: Theme.panelInset
+                    border.width: 2
+                    border.color: Theme.neonYellow
 
                     Text {
                         id: badgeText
 
                         anchors.centerIn: parent
-                        text: qsTr("NEW PERSONAL BEST")
-                        color: Theme.ink
+                        text: qsTr("★ NEW HI-SCORE ★")
+                        color: Theme.neonYellow
+                        font.family: Theme.fontPixel
                         font.pixelSize: 10
                         font.bold: true
-                        font.letterSpacing: 0.9
                     }
                 }
 
-                // Recessed LCD summary readout
+                // Arcade summary scoreboard
                 Rectangle {
                     visible: root.isOver || root.isVictory
                     width: parent.width
-                    height: 64
-                    radius: Theme.radiusMedium
-                    color: Theme.screen
+                    height: 66
+                    color: Theme.wellBg
                     border.width: 2
-                    border.color: Theme.ink
+                    border.color: Theme.panelBorder
 
                     Row {
                         anchors.centerIn: parent
-                        spacing: 20
+                        spacing: 18
 
                         Column {
-                            spacing: 2
+                            spacing: 4
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.engine.mode === Engine.Sprint40 ? qsTr("TIME") : qsTr("SCORE")
-                                color: Theme.screenMuted
+                                color: Theme.textMuted
+                                font.family: Theme.fontPixel
                                 font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.engine.mode === Engine.Sprint40
                                     ? Theme.formatTime(root.engine.elapsedMs)
                                     : root.engine.score
-                                color: Theme.mustard
-                                font.pixelSize: 16
-                                font.bold: true
+                                color: Theme.neonYellow
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
                             }
                         }
 
                         Column {
-                            spacing: 2
+                            spacing: 4
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: qsTr("LINES")
-                                color: Theme.screenMuted
+                                color: Theme.textMuted
+                                font.family: Theme.fontPixel
                                 font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.engine.lines
-                                color: Theme.screenText
-                                font.pixelSize: 16
-                                font.bold: true
+                                color: Theme.neonCyan
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
                             }
                         }
 
                         Column {
-                            spacing: 2
+                            spacing: 4
 
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
-                                text: qsTr("LEVEL")
-                                color: Theme.screenMuted
+                                text: qsTr("LVL")
+                                color: Theme.textMuted
+                                font.family: Theme.fontPixel
                                 font.pixelSize: 9
-                                font.bold: true
-                                font.letterSpacing: 0.8
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: root.engine.level
-                                color: Theme.sage
-                                font.pixelSize: 16
-                                font.bold: true
+                                color: Theme.neonLime
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 11
                             }
                         }
                     }
@@ -196,8 +210,11 @@ Item {
 
                 ActionButton {
                     width: parent.width
-                    fillColor: Theme.vermilion
-                    textColor: Theme.chassisLight
+                    useDisplayFont: true
+                    fontSize: 11
+                    accentColor: Theme.neonCyan
+                    fillColor: "#14274A"
+                    textColor: Theme.neonCyan
                     text: root.isPaused ? qsTr("RESUME") : qsTr("PLAY AGAIN")
                     onClicked: {
                         if (root.isPaused) {
@@ -211,12 +228,16 @@ Item {
                 ActionButton {
                     visible: root.isPaused
                     width: parent.width
+                    accentColor: Theme.neonYellow
+                    textColor: Theme.neonYellow
                     text: qsTr("RESTART")
                     onClicked: root.restartRequested()
                 }
 
                 ActionButton {
                     width: parent.width
+                    accentColor: Theme.panelBorder
+                    textColor: Theme.textSecondary
                     text: qsTr("MAIN MENU")
                     onClicked: root.menuRequested()
                 }

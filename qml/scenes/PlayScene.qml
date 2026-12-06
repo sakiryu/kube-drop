@@ -29,10 +29,9 @@ Scene {
         }
     }
 
-    // Matte warm cream hardware casing
-    Rectangle {
+    // Retro CRT arcade backdrop
+    ArcadeBackdrop {
         anchors.fill: root.gameWindowAnchorItem
-        color: Theme.chassis
     }
 
     // Touch gesture surface (drag slide, slow drag soft-drop, flick down hard-drop, flick up PULSE, tap rotate)
@@ -120,7 +119,7 @@ Scene {
         }
     }
 
-    // Top console control bar
+    // Top arcade cabinet header bar
     Item {
         id: topBar
 
@@ -137,20 +136,21 @@ Scene {
             anchors.verticalCenter: parent.verticalCenter
             compact: true
             width: 56
+            accentColor: Theme.panelBorder
+            textColor: Theme.textSecondary
             text: qsTr("MENU")
             fontSize: 10
             onClicked: root.menuRequested()
         }
 
-        // Recessed LCD mode & stopwatch pill
+        // Neon mode & Sprint stopwatch display
         Rectangle {
             anchors.centerIn: parent
-            width: modeRow.implicitWidth + 20
+            width: modeRow.implicitWidth + 18
             height: 26
-            radius: 13
-            color: Theme.screen
+            color: Theme.wellBg
             border.width: 2
-            border.color: Theme.ink
+            border.color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
 
             Row {
                 id: modeRow
@@ -161,20 +161,19 @@ Scene {
                 Rectangle {
                     width: 6
                     height: 6
-                    radius: 3
                     anchors.verticalCenter: parent.verticalCenter
-                    color: root.engine.mode === Engine.Sprint40 ? Theme.sage : Theme.mustard
+                    color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.engine.mode === Engine.Sprint40
-                        ? qsTr("SPRINT  %1").arg(Theme.formatTime(root.engine.elapsedMs))
+                        ? qsTr("40L %1").arg(Theme.formatTime(root.engine.elapsedMs))
                         : qsTr("ENDLESS")
-                    color: Theme.screenText
+                    color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonCyan
+                    font.family: Theme.fontPixel
                     font.pixelSize: 10
                     font.bold: true
-                    font.letterSpacing: 1.0
                 }
             }
         }
@@ -186,7 +185,9 @@ Scene {
 
             ActionButton {
                 compact: true
-                width: 42
+                width: 44
+                accentColor: root.soundEnabled ? Theme.neonCyan : Theme.panelBorder
+                textColor: root.soundEnabled ? Theme.neonCyan : Theme.textMuted
                 text: root.soundEnabled ? qsTr("SFX") : qsTr("OFF")
                 fontSize: 10
                 onClicked: root.soundToggled()
@@ -195,14 +196,16 @@ Scene {
             ActionButton {
                 compact: true
                 width: 34
+                accentColor: Theme.neonYellow
+                textColor: Theme.neonYellow
                 text: root.engine.state === Engine.Paused ? "▶" : "❚❚"
-                fontSize: 11
+                fontSize: 10
                 onClicked: root.engine.togglePause()
             }
         }
     }
 
-    // HUD strip: HOLD cartridge | Recessed LCD Telemetry | NEXT cartridge
+    // HUD strip: HOLD | Arcade Telemetry | NEXT
     Item {
         id: hudRow
 
@@ -226,102 +229,84 @@ Scene {
             onClicked: root.engine.hold()
         }
 
-        // Recessed dark LCD telemetry screen
-        Item {
+        // Pixel arcade telemetry scoreboard
+        Rectangle {
             anchors.left: holdCard.right
             anchors.right: nextCard.left
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             height: 66
+            color: Theme.wellBg
+            border.width: 2
+            border.color: Theme.panelBorder
 
-            Rectangle {
-                x: 2
-                y: 2
-                width: parent.width - 2
-                height: parent.height - 2
-                radius: Theme.radiusMedium
-                color: Theme.ink
-            }
+            Row {
+                anchors.fill: parent
+                anchors.margins: 6
 
-            Rectangle {
-                width: parent.width - 2
-                height: parent.height - 2
-                radius: Theme.radiusMedium
-                color: Theme.screen
-                border.width: 2
-                border.color: Theme.ink
+                Column {
+                    width: parent.width * 0.46
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
 
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 6
-
-                    Column {
-                        width: parent.width * 0.44
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: qsTr("SCORE")
-                            color: Theme.screenMuted
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 0.8
-                        }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.engine.score
-                            color: Theme.screenText
-                            font.pixelSize: 15
-                            font.bold: true
-                        }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("SCORE")
+                        color: Theme.textMuted
+                        font.family: Theme.fontPixel
+                        font.pixelSize: 9
                     }
-
-                    Column {
-                        width: parent.width * 0.26
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: qsTr("LVL")
-                            color: Theme.screenMuted
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 0.8
-                        }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.engine.level
-                            color: Theme.mustard
-                            font.pixelSize: 15
-                            font.bold: true
-                        }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.engine.score
+                        color: Theme.neonYellow
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 10
                     }
+                }
 
-                    Column {
-                        width: parent.width * 0.30
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                Column {
+                    width: parent.width * 0.24
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
 
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.engine.mode === Engine.Sprint40 ? qsTr("LEFT") : qsTr("LINES")
-                            color: Theme.screenMuted
-                            font.pixelSize: 9
-                            font.bold: true
-                            font.letterSpacing: 0.8
-                        }
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.engine.mode === Engine.Sprint40
-                                ? root.engine.remainingLines
-                                : root.engine.lines
-                            color: root.engine.mode === Engine.Sprint40 ? Theme.sage : Theme.vermilion
-                            font.pixelSize: 15
-                            font.bold: true
-                        }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("LVL")
+                        color: Theme.textMuted
+                        font.family: Theme.fontPixel
+                        font.pixelSize: 9
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.engine.level
+                        color: Theme.neonCyan
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 10
+                    }
+                }
+
+                Column {
+                    width: parent.width * 0.30
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.engine.mode === Engine.Sprint40 ? qsTr("LEFT") : qsTr("LINES")
+                        color: Theme.textMuted
+                        font.family: Theme.fontPixel
+                        font.pixelSize: 9
+                    }
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: root.engine.mode === Engine.Sprint40
+                            ? root.engine.remainingLines
+                            : root.engine.lines
+                        color: root.engine.mode === Engine.Sprint40 ? Theme.neonLime : Theme.neonMagenta
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: 10
                     }
                 }
             }
@@ -337,7 +322,7 @@ Scene {
         }
     }
 
-    // Centered 10x20 recessed playfield
+    // Centered 10x20 neon-bezeled playfield
     BoardView {
         id: boardView
 
@@ -348,7 +333,7 @@ Scene {
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
-    // Tactile Gravity Pulse control deck aligned cleanly under the playfield
+    // Neon Gravity Pulse Energy Bar & Trigger Deck
     Rectangle {
         id: pulseDeck
 
@@ -357,28 +342,27 @@ Scene {
         anchors.horizontalCenter: parent.horizontalCenter
         width: boardView.frameWidth
         height: 44
-        radius: Theme.radiusMedium
-        color: Theme.chassisInset
+        color: Theme.panelBg
         border.width: 2
-        border.color: Theme.ink
+        border.color: root.engine.pulseAvailable ? Theme.neonMagenta : Theme.panelBorder
 
-        // Left: 4-pip LED charge meter
+        // Left: 4 segmented neon energy bars
         Column {
             anchors.left: parent.left
-            anchors.leftMargin: 10
+            anchors.leftMargin: 9
             anchors.verticalCenter: parent.verticalCenter
             spacing: 4
 
             Text {
                 text: qsTr("GRAVITY PULSE")
-                color: root.engine.pulseReady ? Theme.vermilion : Theme.inkSoft
-                font.pixelSize: 8
+                color: root.engine.pulseReady ? Theme.neonMagenta : Theme.textMuted
+                font.family: Theme.fontPixel
+                font.pixelSize: 9
                 font.bold: true
-                font.letterSpacing: 1.0
             }
 
             Row {
-                spacing: 5
+                spacing: 4
 
                 Repeater {
                     model: root.engine.pulseTarget
@@ -388,26 +372,23 @@ Scene {
 
                         readonly property bool lit: index < root.engine.pulseCharge
 
-                        width: 18
+                        width: 19
                         height: 9
-                        radius: 4.5
                         color: {
                             if (!lit) {
-                                return Theme.screen
+                                return Theme.wellBg
                             }
-                            return root.engine.pulseReady ? Theme.vermilion : Theme.mustard
+                            return root.engine.pulseReady ? Theme.neonMagenta : Theme.neonCyan
                         }
-                        border.width: 1.5
-                        border.color: Theme.ink
+                        border.width: 1
+                        border.color: lit ? "#FFFFFF" : Theme.panelBorder
                     }
                 }
             }
         }
 
-        // Right: Physical Vermilion PULSE trigger keycap
+        // Right: Neon Magenta PULSE trigger button
         ActionButton {
-            id: pulseButton
-
             anchors.right: parent.right
             anchors.rightMargin: 7
             anchors.verticalCenter: parent.verticalCenter
@@ -416,11 +397,12 @@ Scene {
             height: 32
             fontSize: 10
             active: root.engine.pulseAvailable
-            fillColor: root.engine.pulseAvailable ? Theme.vermilion : Theme.chassisLight
-            textColor: root.engine.pulseAvailable ? Theme.chassisLight : Theme.inkSoft
+            accentColor: root.engine.pulseAvailable ? Theme.neonMagenta : Theme.panelBorder
+            fillColor: root.engine.pulseAvailable ? "#3D0A33" : Theme.panelInset
+            textColor: root.engine.pulseAvailable ? Theme.textPrimary : Theme.textMuted
             text: {
                 if (root.engine.pulseAvailable) {
-                    return root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE PULSE")
+                    return root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE!")
                 }
                 if (root.engine.pulseReady) {
                     return qsTr("NO GAPS")
@@ -431,16 +413,17 @@ Scene {
         }
     }
 
-    // Bottom subtle adaptive control legend
+    // Bottom subtle pixel control hint
     Text {
         anchors.top: pulseDeck.bottom
         anchors.topMargin: 5
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.desktopHints
-            ? qsTr("←→ Move · ↑/Z Rot · ↓ Soft · Space Drop · C Hold · E Pulse · P Pause")
-            : qsTr("Drag Move · Tap Rotate · Flick ↓ Drop · Flick ↑ Pulse · Tap HOLD")
-        color: Theme.inkSoft
-        font.pixelSize: 9
+            ? qsTr("←→ MOVE · ↑/Z ROT · SPACE DROP · C HOLD · E PULSE")
+            : qsTr("DRAG MOVE · TAP ROT · FLICK ↓ DROP · ↑ PULSE")
+        color: Theme.textMuted
+        font.family: Theme.fontPixel
+        font.pixelSize: 8
     }
 
     // Modal overlay for Paused / Over / Victory

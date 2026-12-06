@@ -19,37 +19,37 @@ Item {
     width: 66
     height: 68
 
-    // Hard mechanical drop shadow
+    // Neon drop shadow
     Rectangle {
         x: 2
         y: 2
         width: parent.width - 2
         height: parent.height - 2
-        radius: Theme.radiusMedium
-        color: Theme.ink
+        color: root.interactive
+            ? Qt.rgba(Theme.neonCyan.r, Theme.neonCyan.g, Theme.neonCyan.b, 0.35)
+            : Theme.deepShadow
     }
 
-    // Tactile cartridge housing
+    // Crisp pixel cartridge slot
     Rectangle {
         x: root.depressed ? 2 : 0
         y: root.depressed ? 2 : 0
         width: parent.width - 2
         height: parent.height - 2
-        radius: Theme.radiusMedium
-        color: Theme.chassisLight
+        color: Theme.panelBg
         border.width: 2
-        border.color: Theme.ink
+        border.color: root.interactive ? Theme.neonCyan : Theme.panelBorder
 
         Behavior on x {
             NumberAnimation {
-                duration: 45
+                duration: 40
                 easing.type: Easing.OutQuad
             }
         }
 
         Behavior on y {
             NumberAnimation {
-                duration: 45
+                duration: 40
                 easing.type: Easing.OutQuad
             }
         }
@@ -61,13 +61,12 @@ Item {
             anchors.topMargin: 4
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.title
-            color: root.interactive ? Theme.vermilion : Theme.inkSoft
+            color: root.interactive ? Theme.neonCyan : Theme.textMuted
+            font.family: Theme.fontPixel
             font.pixelSize: 9
             font.bold: true
-            font.letterSpacing: 1.0
         }
 
-        // Recessed miniature dark LCD bay
         Rectangle {
             anchors.top: titleLabel.bottom
             anchors.topMargin: 3
@@ -77,10 +76,9 @@ Item {
             anchors.leftMargin: 5
             anchors.rightMargin: 5
             anchors.bottomMargin: 5
-            radius: 5
-            color: Theme.screen
-            border.width: 1.5
-            border.color: Theme.ink
+            color: Theme.wellBg
+            border.width: 1
+            border.color: Theme.panelBorder
 
             Item {
                 id: gridContainer
@@ -90,7 +88,7 @@ Item {
                 width: 4 * cellSize
                 height: 2 * cellSize
                 anchors.centerIn: parent
-                opacity: root.dimmed ? 0.32 : 1.0
+                opacity: root.dimmed ? 0.30 : 1.0
 
                 Repeater {
                     model: root.cells
@@ -102,20 +100,27 @@ Item {
                         y: modelData.y * gridContainer.cellSize + 0.5
                         width: gridContainer.cellSize - 1
                         height: gridContainer.cellSize - 1
-                        radius: 2
                         color: root.blockColor
                         border.width: 1
-                        border.color: Theme.ink
+                        border.color: Theme.deepShadow
 
                         Rectangle {
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.right: parent.right
-                            anchors.margins: 1.5
+                            anchors.margins: 1
                             height: 2
-                            radius: 1
                             color: "#FFFFFF"
-                            opacity: 0.38
+                            opacity: 0.52
+                        }
+
+                        Rectangle {
+                            x: 1.5
+                            y: 1.5
+                            width: 2
+                            height: 2
+                            color: "#FFFFFF"
+                            opacity: 0.9
                         }
                     }
                 }
