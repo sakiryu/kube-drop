@@ -17,6 +17,7 @@ Item {
     readonly property bool isVictory: engine.state === Engine.Victory
     readonly property bool active: isPaused || isOver || isVictory
 
+    enabled: active
     visible: opacity > 0
     opacity: active ? 1.0 : 0.0
 
@@ -126,7 +127,9 @@ Item {
                         id: badgeText
 
                         anchors.centerIn: parent
-                        text: qsTr("★ NEW HI-SCORE ★")
+                        text: root.engine.mode === Engine.Sprint40
+                            ? qsTr("* NEW BEST TIME *")
+                            : qsTr("* NEW HI-SCORE *")
                         color: Theme.neonYellow
                         font.family: Theme.fontPixel
                         font.pixelSize: 10

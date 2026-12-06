@@ -141,6 +141,7 @@ private:
     void refillBag();
     PieceType takeNextPiece();
     bool spawnPieceType(PieceType type, bool emitTopOut);
+    bool resolveActivePieceOverlap();
     bool tryMove(int dx, int dy);
     bool tryRotate(int delta);
     bool isGrounded() const;

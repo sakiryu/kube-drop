@@ -48,7 +48,10 @@ Scene {
         readonly property real horizontalStep: boardView.cellSize
         readonly property real verticalStep: 25
 
-        anchors.fill: root.gameWindowAnchorItem
+        anchors.left: root.gameWindowAnchorItem.left
+        anchors.right: root.gameWindowAnchorItem.right
+        anchors.top: hudRow.bottom
+        anchors.bottom: pulseDeck.top
         enabled: root.engine.state === Engine.Playing
 
         onPressed: mouse => {
@@ -198,7 +201,7 @@ Scene {
                 width: 34
                 accentColor: Theme.neonYellow
                 textColor: Theme.neonYellow
-                text: root.engine.state === Engine.Paused ? "▶" : "❚❚"
+                text: root.engine.state === Engine.Paused ? ">" : "||"
                 fontSize: 10
                 onClicked: root.engine.togglePause()
             }
@@ -327,9 +330,9 @@ Scene {
         id: boardView
 
         engine: root.engine
-        cellSize: 22
+        cellSize: 21
         anchors.top: hudRow.bottom
-        anchors.topMargin: 6
+        anchors.topMargin: 8
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
@@ -416,11 +419,11 @@ Scene {
     // Bottom subtle pixel control hint
     Text {
         anchors.top: pulseDeck.bottom
-        anchors.topMargin: 5
+        anchors.topMargin: 7
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.desktopHints
-            ? qsTr("←→ MOVE · ↑/Z ROT · SPACE DROP · C HOLD · E PULSE")
-            : qsTr("DRAG MOVE · TAP ROT · FLICK ↓ DROP · ↑ PULSE")
+            ? qsTr("A/D MOVE · W/Z ROT · SPACE DROP · C HOLD · E PULSE")
+            : qsTr("DRAG MOVE · TAP ROT · FLICK DN DROP · UP PULSE")
         color: Theme.textMuted
         font.family: Theme.fontPixel
         font.pixelSize: 8
@@ -441,8 +444,30 @@ Scene {
         id: keyboardController
 
         Keys.onPressed: event => {
-            if (event.key === Qt.Key_P || event.key === Qt.Key_Escape) {
-                if (!event.isAutoRepeat) {
+            // Leave Ctrl/Alt system & Felgo resolution shortcuts (e.g. Ctrl+1..8, Ctrl+Q) untouched.
+            if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) {
+                return
+            }
+
+            if (event.key === Qt.Key_Escape && !event.isAutoRepeat) {
+                if (root.engine.state === Engine.Over || root.engine.state === Engine.Victory) {
+                    event.accepted = true
+                    root.menuRequested()
+                    return
+                }
+                if (root.engine.state === Engine.Playing
+                    || root.engine.state === Engine.LineClearing
+                    || root.engine.state === Engine.Paused) {
+                    event.accepted = true
+                    root.engine.togglePause()
+                    return
+                }
+            }
+
+            if (event.key === Qt.Key_P && !event.isAutoRepeat) {
+                if (root.engine.state === Engine.Playing
+                    || root.engine.state === Engine.LineClearing
+                    || root.engine.state === Engine.Paused) {
                     event.accepted = true
                     root.engine.togglePause()
                 }
@@ -478,7 +503,6 @@ Scene {
                 }
                 break
             case Qt.Key_Z:
-            case Qt.Key_Control:
                 if (!event.isAutoRepeat) {
                     event.accepted = true
                     root.engine.rotateCounterClockwise()

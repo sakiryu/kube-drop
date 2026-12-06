@@ -24,6 +24,10 @@ private slots:
     void pauseDuringLineClearingTransitionsOnce();
     void lockDelayResetCapPreventsInfiniteStall();
     void gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece();
+    void gravityPulseLiftsOverlappedActivePieceAboveCollapsedOverhang();
+    void gravityPulseFiveLineCascadeScoresAboveQuad();
+    void gravityPulseOrganicChargingAndSprintVictory();
+    void gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop();
     void stopResetsSessionStateCleanly();
     void topOutTransitionsToOver();
 };
@@ -335,6 +339,131 @@ void TestEngine::gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece
     QCOMPARE(engine.activePiece().type, activeBefore.type);
     QCOMPARE(engine.activePiece().x, activeBefore.x);
     QCOMPARE(engine.activePiece().y, activeBefore.y);
+}
+
+void TestEngine::gravityPulseLiftsOverlappedActivePieceAboveCollapsedOverhang()
+{
+    Engine engine;
+    engine.setSeed(404);
+    engine.start(Engine::Mode::Endless);
+
+    // Place an overhanging locked block directly above where the active O-piece is tucked.
+    engine.m_board.setCell(4, 15, PieceType::I);
+    engine.m_board.setCell(5, 15, PieceType::I);
+    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 18}; // occupies cols 4..5, rows 18..19
+    engine.setPulseCharge(Engine::PulseChargeTarget);
+    QVERIFY(engine.pulseAvailable());
+
+    QVERIFY(engine.triggerPulse());
+    // Locked blocks fell to row 19; active O-piece must be lifted cleanly out of overlap.
+    QVERIFY(engine.board().canPlace(engine.activePiece()));
+    QCOMPARE(engine.board().cellAt(4, 19), PieceType::I);
+    QCOMPARE(engine.board().cellAt(5, 19), PieceType::I);
+    QCOMPARE(engine.activePiece().y, 17);
+}
+
+void TestEngine::gravityPulseFiveLineCascadeScoresAboveQuad()
+{
+    Engine engine;
+    engine.setSeed(505);
+    engine.start(Engine::Mode::Endless);
+
+    // Fill 5 rows in cols 0..8 and stack 5 floating blocks above a bottom gap in col 9.
+    for (int row = 15; row < Board::Rows; ++row) {
+        for (int col = 0; col < Board::Columns - 1; ++col) {
+            engine.m_board.setCell(col, row, PieceType::J);
+        }
+    }
+    for (int row = 10; row < 15; ++row) {
+        engine.m_board.setCell(9, row, PieceType::L);
+    }
+    engine.setPulseCharge(Engine::PulseChargeTarget);
+
+    const int scoreBefore = engine.score();
+    QVERIFY(engine.triggerPulse());
+    QCOMPARE(engine.state(), Engine::State::LineClearing);
+    engine.finishLineClear();
+
+    QCOMPARE(engine.lines(), 5);
+    // Base (800 + 300 = 1100) + Pulse bonus (5 * 150 = 750) at level 1.
+    QCOMPARE(engine.score(), scoreBefore + 1100 + 750);
+}
+
+void TestEngine::gravityPulseOrganicChargingAndSprintVictory()
+{
+    Engine engine;
+    engine.setSeed(606);
+    engine.start(Engine::Mode::Sprint40);
+
+    // Organic charging via 4 regular clears caps cleanly at PulseChargeTarget.
+    for (int clearIdx = 0; clearIdx < Engine::PulseChargeTarget; ++clearIdx) {
+        engine.m_board.clear();
+        for (int col = 0; col < Board::Columns - 1; ++col) {
+            engine.m_board.setCell(col, 19, PieceType::S);
+        }
+        engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
+        engine.hardDrop();
+        engine.finishLineClear();
+        QCOMPARE(engine.pulseCharge(), clearIdx + 1);
+    }
+    QVERIFY(engine.pulseReady());
+
+    // Position at 39 lines and win Sprint40 via a Gravity Pulse cascade.
+    engine.m_lines = Engine::SprintTargetLines - 1;
+    engine.m_level = 4;
+    engine.m_board.clear();
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::T);
+    }
+    engine.m_board.setCell(9, 17, PieceType::O);
+    engine.updatePulseAvailability();
+
+    QSignalSpy wonSpy(&engine, &Engine::won);
+    QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
+    QVERIFY(engine.triggerPulse());
+    engine.finishLineClear();
+
+    QCOMPARE(engine.state(), Engine::State::Victory);
+    QCOMPARE(wonSpy.count(), 1);
+    QCOMPARE(levelUpSpy.count(), 0);
+}
+
+void TestEngine::gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop()
+{
+    Engine engine;
+    engine.setSeed(707);
+    engine.start(Engine::Mode::Endless);
+
+    // 1. Non-cascade pulse removes support under a grounded piece, stopping its lock timer.
+    engine.m_board.setCell(4, 17, PieceType::Z);
+    engine.m_board.setCell(5, 17, PieceType::Z);
+    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 15};
+    engine.refreshLockTimer(false);
+    QVERIFY(engine.m_lockTimer.isActive());
+
+    engine.setPulseCharge(Engine::PulseChargeTarget);
+    QVERIFY(engine.triggerPulse());
+    QCOMPARE(engine.state(), Engine::State::Playing);
+    QVERIFY(!engine.m_lockTimer.isActive());
+
+    // 2. Pausing during a Pulse cascade transitions once to Paused and preserves active piece.
+    engine.m_board.clear();
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, 19, PieceType::J);
+    }
+    engine.m_board.setCell(9, 17, PieceType::I);
+    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 2};
+    engine.setPulseCharge(Engine::PulseChargeTarget);
+
+    QVERIFY(engine.triggerPulse());
+    QCOMPARE(engine.state(), Engine::State::LineClearing);
+
+    QSignalSpy stateSpy(&engine, &Engine::stateChanged);
+    engine.togglePause();
+    QCOMPARE(engine.state(), Engine::State::Paused);
+    QCOMPARE(stateSpy.count(), 1);
+    QVERIFY(!engine.pulseAvailable());
+    QCOMPARE(engine.activePiece().type, PieceType::T);
 }
 
 void TestEngine::stopResetsSessionStateCleanly()

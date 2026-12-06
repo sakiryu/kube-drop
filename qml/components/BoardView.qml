@@ -7,7 +7,8 @@ Item {
     id: root
 
     required property Engine engine
-    property int cellSize: 22
+    property int cellSize: 21
+    property bool suppressNextClearCallout: false
 
     function showCallout(label: string, accentColor: color): void {
         calloutLabel.text = label
@@ -208,13 +209,17 @@ Item {
 
         function onPieceLocked(dropDistance: int, hardDropped: bool): void {
             if (hardDropped && dropDistance > 0) {
+                pulseSlamAnim.stop()
+                boardFrame.pulseFlash = false
                 dropBounceAnim.restart()
             }
         }
 
         function onPulseTriggered(settledCells: int, cascadeLines: int): void {
+            dropBounceAnim.stop()
             pulseSlamAnim.restart()
             if (cascadeLines > 0) {
+                root.suppressNextClearCallout = true
                 root.showCallout(qsTr("CASCADE x%1!").arg(cascadeLines), Theme.neonMagenta)
             } else {
                 root.showCallout(qsTr("PULSE DROP!"), Theme.neonMagenta)
@@ -222,10 +227,18 @@ Item {
         }
 
         function onLinesCleared(count: int, combo: int, rows: var): void {
+            if (root.suppressNextClearCallout) {
+                root.suppressNextClearCallout = false
+                return
+            }
+
             let label = qsTr("CLEAR!")
             let tone = Theme.neonCyan
 
-            if (count === 4) {
+            if (count > 4) {
+                label = qsTr("MEGA x%1!").arg(count)
+                tone = Theme.neonMagenta
+            } else if (count === 4) {
                 label = qsTr("KUBEDROP!")
                 tone = Theme.neonYellow
             } else if (count === 3) {

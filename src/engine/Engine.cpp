@@ -330,8 +330,9 @@ void Engine::setPaused(bool paused)
 
         stopTimers();
         pauseStopwatch();
-        setState(State::Paused);
+        m_state = State::Paused;
         updatePulseAvailability();
+        emit stateChanged();
         return;
     }
 
@@ -531,6 +532,18 @@ bool Engine::triggerPulse()
         return true;
     }
 
+    if (!resolveActivePieceOverlap()) {
+        stopTimers();
+        pauseStopwatch();
+        m_state = State::Over;
+        syncModel();
+        emit pulseChanged();
+        emit stateChanged();
+        emit pulseTriggered(settledCells, 0);
+        emit ended(m_score, m_lines);
+        return true;
+    }
+
     refreshLockTimer(false);
     syncModel();
     emit pulseChanged();
@@ -566,6 +579,9 @@ int Engine::gravityIntervalMs(int level) noexcept
 
 int Engine::lineClearPoints(int count, int level) noexcept
 {
+    if (count <= 0) {
+        return 0;
+    }
     switch (count) {
     case 1:
         return 100 * level;
@@ -573,10 +589,8 @@ int Engine::lineClearPoints(int count, int level) noexcept
         return 300 * level;
     case 3:
         return 500 * level;
-    case 4:
-        return 800 * level;
     default:
-        return 0;
+        return (800 + (count - 4) * 300) * level;
     }
 }
 
@@ -714,6 +728,25 @@ bool Engine::spawnPieceType(PieceType type, bool emitTopOut)
         return false;
     }
     return true;
+}
+
+bool Engine::resolveActivePieceOverlap()
+{
+    if (m_activePiece.type == PieceType::None || m_board.canPlace(m_activePiece)) {
+        return true;
+    }
+
+    PieceState candidate = m_activePiece;
+    while (candidate.y >= -2) {
+        --candidate.y;
+        if (m_board.canPlace(candidate)) {
+            m_activePiece = candidate;
+            m_lowestPieceY = m_activePiece.y;
+            m_lockResets = 0;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool Engine::tryMove(int dx, int dy)
@@ -899,11 +932,19 @@ void Engine::finishLineClear(bool pauseAfter)
         return;
     }
 
+    const int prevCharge = m_pulseCharge;
+    const bool prevAvailable = m_pulseAvailable;
     const bool wasPulseClear = m_isPulseClear;
     m_isPulseClear = false;
 
     const int clearedCount = m_board.clearRows(m_pendingClearRows);
     m_pendingClearRows.clear();
+
+    auto emitPulseIfChanged = [this, prevCharge, prevAvailable]() {
+        if (m_pulseCharge != prevCharge || m_pulseAvailable != prevAvailable) {
+            emit pulseChanged();
+        }
+    };
 
     bool didLevelUp = false;
     if (clearedCount > 0) {
@@ -925,7 +966,7 @@ void Engine::finishLineClear(bool pauseAfter)
             m_state = State::Victory;
             m_pulseAvailable = false;
             syncModel();
-            emit pulseChanged();
+            emitPulseIfChanged();
             emit stateChanged();
             emit won(elapsedMs(), m_score);
             return;
@@ -938,23 +979,29 @@ void Engine::finishLineClear(bool pauseAfter)
         }
     }
 
-    // Preserve an in-flight piece across a Gravity Pulse cascade clear.
+    // Preserve an in-flight piece across a Gravity Pulse cascade clear (lifting out of any
+    // overlap).
+    bool placementOk = true;
     if (m_activePiece.type == PieceType::None) {
         const PieceType nextType = takeNextPiece();
-        if (!spawnPieceType(nextType, false)) {
-            m_state = State::Over;
-            m_pulseAvailable = false;
-            syncModel();
-            if (!wasPulseClear && clearedCount > 0) {
-                emit pulseChanged();
-            }
-            emit stateChanged();
-            if (didLevelUp) {
-                emit levelUp(m_level);
-            }
-            emit ended(m_score, m_lines);
-            return;
+        placementOk = spawnPieceType(nextType, false);
+    } else {
+        placementOk = resolveActivePieceOverlap();
+    }
+
+    if (!placementOk) {
+        stopTimers();
+        pauseStopwatch();
+        m_state = State::Over;
+        m_pulseAvailable = false;
+        syncModel();
+        emitPulseIfChanged();
+        emit stateChanged();
+        if (didLevelUp) {
+            emit levelUp(m_level);
         }
+        emit ended(m_score, m_lines);
+        return;
     }
 
     if (pauseAfter) {
@@ -963,12 +1010,9 @@ void Engine::finishLineClear(bool pauseAfter)
         stopTimers();
         pauseStopwatch();
         m_state = State::Paused;
-        const bool prevAvailable = m_pulseAvailable;
         m_pulseAvailable = false;
         syncModel();
-        if ((!wasPulseClear && clearedCount > 0) || prevAvailable != m_pulseAvailable) {
-            emit pulseChanged();
-        }
+        emitPulseIfChanged();
         emit stateChanged();
         if (didLevelUp) {
             emit levelUp(m_level);
@@ -977,14 +1021,11 @@ void Engine::finishLineClear(bool pauseAfter)
     }
 
     m_state = State::Playing;
-    const bool prevAvailable = m_pulseAvailable;
     m_pulseAvailable = pulseReady() && m_board.canCascade();
     syncModel();
     m_gravityTimer.start(gravityIntervalMs(m_level));
     refreshLockTimer(false);
-    if ((!wasPulseClear && clearedCount > 0) || prevAvailable != m_pulseAvailable) {
-        emit pulseChanged();
-    }
+    emitPulseIfChanged();
     emit stateChanged();
     if (didLevelUp) {
         emit levelUp(m_level);

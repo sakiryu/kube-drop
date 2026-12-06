@@ -8,6 +8,15 @@ GameWindow {
 
     property bool lastRoundWasRecord: false
 
+    // Felgo's GameWindow exposes soundEnabled on settings at runtime (not declared in felgo.qmltypes).
+    // qmllint disable unqualified missing-property
+    readonly property bool audioEnabled: settings.soundEnabled
+
+    function toggleAudio(): void {
+        settings.soundEnabled = !settings.soundEnabled
+    }
+    // qmllint enable unqualified missing-property
+
     screenWidth: 420
     screenHeight: 740
     state: "menu"
@@ -54,11 +63,17 @@ GameWindow {
     Storage {
         id: recordStore
 
-        property int bestEndlessScore: Number(getValue("bestEndlessScore")) || 0
-        property int bestEndlessLines: Number(getValue("bestEndlessLines")) || 0
-        property int bestSprintMs: Number(getValue("bestSprintMs")) || 0
+        property int bestEndlessScore: 0
+        property int bestEndlessLines: 0
+        property int bestSprintMs: 0
 
         databaseName: "kubedrop_records"
+
+        Component.onCompleted: {
+            bestEndlessScore = Number(getValue("bestEndlessScore")) || 0
+            bestEndlessLines = Number(getValue("bestEndlessLines")) || 0
+            bestSprintMs = Number(getValue("bestSprintMs")) || 0
+        }
 
         function recordEndless(score: int, lines: int): bool {
             let improved = false
@@ -144,7 +159,7 @@ GameWindow {
         bestEndlessScore: recordStore.bestEndlessScore
         bestEndlessLines: recordStore.bestEndlessLines
         bestSprintMs: recordStore.bestSprintMs
-        soundEnabled: settings.soundEnabled
+        soundEnabled: root.audioEnabled
 
         onStartRequested: selectedMode => {
             root.lastRoundWasRecord = false
@@ -152,7 +167,7 @@ GameWindow {
             root.state = "play"
         }
 
-        onSoundToggled: settings.soundEnabled = !settings.soundEnabled
+        onSoundToggled: root.toggleAudio()
 
         onBackButtonPressed: {
             NativeUtils.displayMessageBox(qsTr("Quit KubeDrop?"), "", 2)
@@ -163,8 +178,8 @@ GameWindow {
         id: playScene
 
         engine: engine
-        soundEnabled: settings.soundEnabled
-        desktopHints: system.desktopPlatform
+        soundEnabled: root.audioEnabled
+        desktopHints: Qt.platform.os !== "android" && Qt.platform.os !== "ios"
         newRecord: root.lastRoundWasRecord
 
         onMenuRequested: {
@@ -173,7 +188,7 @@ GameWindow {
             root.state = "menu"
         }
 
-        onSoundToggled: settings.soundEnabled = !settings.soundEnabled
+        onSoundToggled: root.toggleAudio()
 
         onBackButtonPressed: {
             if (engine.state === Engine.Playing || engine.state === Engine.LineClearing) {
