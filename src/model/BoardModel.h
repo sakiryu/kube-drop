@@ -25,7 +25,7 @@ public:
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    void sync(const Board &board, const PieceState &activePiece, int ghostY, bool showActive,
+    void sync(const Board &board, const PieceState &activePiece,
               const std::vector<int> &clearingRows);
 
 private:

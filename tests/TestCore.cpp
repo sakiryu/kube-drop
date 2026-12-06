@@ -178,44 +178,32 @@ void TestCore::ghostProjectionStopsAboveStack()
 void TestCore::srsWallKicksForIAndJLSTZ()
 {
     Board board;
+    auto hasWallKick = [&board](const PieceState &piece, int toRot) {
+        PieceState rotated = piece;
+        rotated.rotation = toRot;
+        if (board.canPlace(rotated)) {
+            return false;
+        }
+        for (const CellOffset &offset : wallKicks(piece.type, piece.rotation, toRot)) {
+            PieceState candidate = rotated;
+            candidate.x += offset.x;
+            candidate.y += offset.y;
+            if (board.canPlace(candidate)) {
+                return true;
+            }
+        }
+        return false;
+    };
 
     // 1. I-piece right wall kick (1 -> 2).
-    PieceState iPiece{PieceType::I, 1, Board::Columns - 3, 5};
+    const PieceState iPiece{PieceType::I, 1, Board::Columns - 3, 5};
     QVERIFY(board.canPlace(iPiece));
-    PieceState iRotated = iPiece;
-    iRotated.rotation = 2;
-    QVERIFY(!board.canPlace(iRotated));
-
-    bool iKicked = false;
-    for (const CellOffset &offset : wallKicks(PieceType::I, 1, 2)) {
-        PieceState candidate = iRotated;
-        candidate.x += offset.x;
-        candidate.y += offset.y;
-        if (board.canPlace(candidate)) {
-            iKicked = true;
-            break;
-        }
-    }
-    QVERIFY(iKicked);
+    QVERIFY(hasWallKick(iPiece, 2));
 
     // 2. T-piece left wall kick (1 -> 2).
-    PieceState tLeft{PieceType::T, 1, -1, 10};
+    const PieceState tLeft{PieceType::T, 1, -1, 10};
     QVERIFY(board.canPlace(tLeft));
-    PieceState tLeftRot = tLeft;
-    tLeftRot.rotation = 2;
-    QVERIFY(!board.canPlace(tLeftRot));
-
-    bool tKicked = false;
-    for (const CellOffset &offset : wallKicks(PieceType::T, 1, 2)) {
-        PieceState candidate = tLeftRot;
-        candidate.x += offset.x;
-        candidate.y += offset.y;
-        if (board.canPlace(candidate)) {
-            tKicked = true;
-            break;
-        }
-    }
-    QVERIFY(tKicked);
+    QVERIFY(hasWallKick(tLeft, 2));
 }
 
 QTEST_GUILESS_MAIN(TestCore)

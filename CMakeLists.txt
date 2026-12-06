@@ -142,7 +142,10 @@ include(CTest)
 if(BUILD_TESTING)
     find_package(Qt6 REQUIRED COMPONENTS Test)
 
-    function(kubedrop_register_test name)
+    function(kubedrop_add_test name source)
+        add_executable(${name} ${source})
+        target_link_libraries(${name} PRIVATE ${ARGN} Qt6::Test)
+        kubedrop_enable_warnings(${name})
         add_test(NAME ${name} COMMAND ${name})
         if(WIN32)
             set_tests_properties(${name} PROPERTIES
@@ -152,17 +155,6 @@ if(BUILD_TESTING)
         endif()
     endfunction()
 
-    add_executable(TestCore tests/TestCore.cpp)
-    target_link_libraries(TestCore PRIVATE KubeDropCore Qt6::Test)
-    kubedrop_enable_warnings(TestCore)
-    kubedrop_register_test(TestCore)
-
-    add_executable(TestEngine tests/TestEngine.cpp)
-    target_link_libraries(TestEngine PRIVATE
-        KubeDropEngine
-        KubeDropEngineplugin
-        Qt6::Test
-    )
-    kubedrop_enable_warnings(TestEngine)
-    kubedrop_register_test(TestEngine)
+    kubedrop_add_test(TestCore tests/TestCore.cpp KubeDropCore)
+    kubedrop_add_test(TestEngine tests/TestEngine.cpp KubeDropEngine KubeDropEngineplugin)
 endif()

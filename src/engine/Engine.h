@@ -26,7 +26,6 @@ class Engine : public QObject
     Q_PROPERTY(KubeDrop::BoardModel *boardModel READ boardModel CONSTANT FINAL)
     Q_PROPERTY(int columns READ columns CONSTANT FINAL)
     Q_PROPERTY(int rows READ rows CONSTANT FINAL)
-    Q_PROPERTY(int targetLines READ targetLines CONSTANT FINAL)
     Q_PROPERTY(State state READ state NOTIFY stateChanged FINAL)
     Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged FINAL)
     Q_PROPERTY(int score READ score NOTIFY scoreChanged FINAL)
@@ -62,7 +61,6 @@ public:
     BoardModel *boardModel() const noexcept;
     int columns() const noexcept;
     int rows() const noexcept;
-    int targetLines() const noexcept;
 
     State state() const noexcept;
     Mode mode() const noexcept;
@@ -128,7 +126,6 @@ private:
     static int gravityIntervalMs(int level) noexcept;
     static int lineClearPoints(int count, int level) noexcept;
 
-    void setState(State newState);
     void setScore(int newScore);
     void setLevel(int newLevel);
     void setLines(int newLines);
@@ -138,16 +135,20 @@ private:
     void setPulseCharge(int charge);
     void updatePulseAvailability();
 
+    void resetSession(Mode newMode);
+    void haltRound(State finalState);
     void refillBag();
     PieceType takeNextPiece();
-    bool spawnPieceType(PieceType type, bool emitTopOut);
+    bool spawnPieceType(PieceType type);
     bool resolveActivePieceOverlap();
+    bool moveHorizontal(int dx);
     bool tryMove(int dx, int dy);
     bool tryRotate(int delta);
     bool isGrounded() const;
     bool refreshLockTimer(bool isManipulation);
     void stepGravity();
     void lockActivePiece(int dropDistance, bool hardDropped);
+    QVariantList beginLineClear(bool isPulseClear);
     void finishLineClear(bool pauseAfter = false);
     void startStopwatch();
     void pauseStopwatch();
@@ -188,7 +189,6 @@ private:
     bool m_pulseAvailable = false;
     bool m_isPulseClear = false;
     int m_accumulatedElapsedMs = 0;
-    bool m_stopwatchRunning = false;
 };
 
 } // namespace KubeDrop

@@ -22,10 +22,7 @@ BoardModel::BoardModel(QObject *parent)
 
 int BoardModel::rowCount(const QModelIndex &parent) const
 {
-    if (parent.isValid()) {
-        return 0;
-    }
-    return Board::CellCount;
+    return parent.isValid() ? 0 : Board::CellCount;
 }
 
 QVariant BoardModel::data(const QModelIndex &index, int role) const
@@ -58,12 +55,12 @@ QHash<int, QByteArray> BoardModel::roleNames() const
 }
 
 /*!
-    Recomputes the visible grid from \a board, \a activePiece, \a ghostY,
-    \a showActive, and \a clearingRows, emitting dataChanged() only for
+    Recomputes the visible grid from \a board, \a activePiece (skipped when
+    PieceType::None), and \a clearingRows, emitting dataChanged() only for
     contiguous ranges and roles that changed.
 */
-void BoardModel::sync(const Board &board, const PieceState &activePiece, int ghostY,
-                      bool showActive, const std::vector<int> &clearingRows)
+void BoardModel::sync(const Board &board, const PieceState &activePiece,
+                      const std::vector<int> &clearingRows)
 {
     std::array<CellView, Board::CellCount> next{};
 
@@ -87,58 +84,39 @@ void BoardModel::sync(const Board &board, const PieceState &activePiece, int gho
         }
     }
 
-    // 3. Overlay ghost projection and active piece.
-    if (showActive && activePiece.type != PieceType::None) {
+    // 3. Overlay projected ghost piece and active piece.
+    if (activePiece.type != PieceType::None) {
         const int typeValue = static_cast<int>(activePiece.type);
-
-        PieceState ghostPiece = activePiece;
-        ghostPiece.y = ghostY;
-        for (const CellOffset &cell : pieceCells(ghostPiece)) {
-            if (cell.y >= 0 && cell.y < Board::Rows && cell.x >= 0 && cell.x < Board::Columns) {
-                const int idx = cell.y * Board::Columns + cell.x;
-                CellView &view = next[static_cast<std::size_t>(idx)];
-                if (view.pieceType == 0) {
+        auto overlayPiece = [&next, typeValue](const PieceState &piece, bool asGhost) {
+            for (const CellOffset &cell : pieceCells(piece)) {
+                if (cell.y < 0 || cell.y >= Board::Rows || cell.x < 0 || cell.x >= Board::Columns) {
+                    continue;
+                }
+                CellView &view = next[static_cast<std::size_t>(cell.y * Board::Columns + cell.x)];
+                if (!asGhost || view.pieceType == 0) {
                     view.pieceType = typeValue;
-                    view.isGhost = true;
+                    view.isGhost = asGhost;
                 }
             }
-        }
+        };
 
-        for (const CellOffset &cell : pieceCells(activePiece)) {
-            if (cell.y >= 0 && cell.y < Board::Rows && cell.x >= 0 && cell.x < Board::Columns) {
-                const int idx = cell.y * Board::Columns + cell.x;
-                CellView &view = next[static_cast<std::size_t>(idx)];
-                view.pieceType = typeValue;
-                view.isGhost = false;
-            }
-        }
+        PieceState ghostPiece = activePiece;
+        ghostPiece.y = board.ghostY(activePiece);
+        overlayPiece(ghostPiece, true);
+        overlayPiece(activePiece, false);
     }
 
     // 4. Emit dataChanged only for contiguous modified spans and changed roles.
-    auto emitSpan = [this](int start, int end, bool pieceChanged, bool ghostChanged,
-                           bool clearChanged) {
-        QList<int> changedRoles;
-        changedRoles.reserve(3);
-        if (pieceChanged) {
-            changedRoles.append(PieceTypeRole);
-        }
-        if (ghostChanged) {
-            changedRoles.append(IsGhostRole);
-        }
-        if (clearChanged) {
-            changedRoles.append(IsClearingRole);
-        }
-        emit dataChanged(index(start), index(end), changedRoles);
-    };
-
     int spanStart = -1;
     bool pieceChanged = false;
     bool ghostChanged = false;
     bool clearChanged = false;
 
-    for (int i = 0; i < Board::CellCount; ++i) {
-        const auto idx = static_cast<std::size_t>(i);
-        if (next[idx] != m_cells[idx]) {
+    for (int i = 0; i <= Board::CellCount; ++i) {
+        const bool changed = (i < Board::CellCount) && (next[static_cast<std::size_t>(i)] !=
+                                                        m_cells[static_cast<std::size_t>(i)]);
+        if (changed) {
+            const auto idx = static_cast<std::size_t>(i);
             if (spanStart < 0) {
                 spanStart = i;
                 pieceChanged = false;
@@ -150,13 +128,20 @@ void BoardModel::sync(const Board &board, const PieceState &activePiece, int gho
             clearChanged = clearChanged || (next[idx].isClearing != m_cells[idx].isClearing);
             m_cells[idx] = next[idx];
         } else if (spanStart >= 0) {
-            emitSpan(spanStart, i - 1, pieceChanged, ghostChanged, clearChanged);
+            QList<int> changedRoles;
+            changedRoles.reserve(3);
+            if (pieceChanged) {
+                changedRoles.append(PieceTypeRole);
+            }
+            if (ghostChanged) {
+                changedRoles.append(IsGhostRole);
+            }
+            if (clearChanged) {
+                changedRoles.append(IsClearingRole);
+            }
+            emit dataChanged(index(spanStart), index(i - 1), changedRoles);
             spanStart = -1;
         }
-    }
-
-    if (spanStart >= 0) {
-        emitSpan(spanStart, Board::CellCount - 1, pieceChanged, ghostChanged, clearChanged);
     }
 }
 

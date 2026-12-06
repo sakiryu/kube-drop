@@ -30,7 +30,29 @@ private slots:
     void gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop();
     void stopResetsSessionStateCleanly();
     void topOutTransitionsToOver();
+
+private:
+    static void fillRowWithGap(Engine &engine, int row, PieceType type = PieceType::J);
+    static void triggerSingleLineClear(Engine &engine, bool finish = true);
 };
+
+void TestEngine::fillRowWithGap(Engine &engine, int row, PieceType type)
+{
+    for (int col = 0; col < Board::Columns - 1; ++col) {
+        engine.m_board.setCell(col, row, type);
+    }
+}
+
+void TestEngine::triggerSingleLineClear(Engine &engine, bool finish)
+{
+    engine.m_board.clear();
+    fillRowWithGap(engine, Board::Rows - 1);
+    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16}; // occupies col 9, rows 16..19
+    engine.hardDrop();
+    if (finish) {
+        engine.finishLineClear();
+    }
+}
 
 void TestEngine::qmlModuleInstantiatesEngine()
 {
@@ -175,12 +197,7 @@ void TestEngine::lineClearScoringComboAndLevelUp()
     QSignalSpy clearedSpy(&engine, &Engine::linesCleared);
     QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
 
-    // Build a 9-column bottom row and drop an I-piece vertically into column 9.
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::L);
-    }
-    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16}; // occupies col 9, rows 16..19
-    engine.hardDrop();
+    triggerSingleLineClear(engine, false);
 
     QCOMPARE(engine.state(), Engine::State::LineClearing);
     QCOMPARE(clearedSpy.count(), 1);
@@ -198,12 +215,7 @@ void TestEngine::lineClearScoringComboAndLevelUp()
 
     // Consecutive clear triggers combo = 1 (+50 bonus) and levelUp at 10 lines.
     engine.m_lines = 9;
-    engine.m_board.clear();
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::J);
-    }
-    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
-    engine.hardDrop();
+    triggerSingleLineClear(engine, false);
 
     QCOMPARE(clearedSpy.count(), 2);
     QCOMPARE(clearedSpy.at(1).at(1).toInt(), 1); // combo incremented
@@ -231,12 +243,7 @@ void TestEngine::sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp()
     // Position at 39 lines (level 4) and clear the 40th line.
     engine.m_lines = 39;
     engine.m_level = 4;
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::S);
-    }
-    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
-    engine.hardDrop();
-    engine.finishLineClear();
+    triggerSingleLineClear(engine);
 
     QCOMPARE(engine.state(), Engine::State::Victory);
     QCOMPARE(engine.remainingLines(), 0);
@@ -250,11 +257,7 @@ void TestEngine::pauseDuringLineClearingTransitionsOnce()
     engine.setSeed(88);
     engine.start(Engine::Mode::Endless);
 
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::T);
-    }
-    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
-    engine.hardDrop();
+    triggerSingleLineClear(engine, false);
     QCOMPARE(engine.state(), Engine::State::LineClearing);
 
     QSignalSpy stateSpy(&engine, &Engine::stateChanged);
@@ -309,9 +312,7 @@ void TestEngine::gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece
     QCOMPARE(engine.pulseCharge(), Engine::PulseChargeTarget);
 
     // Build a row with one gap at (col 9, row 19) and a floating block directly above it.
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::J);
-    }
+    fillRowWithGap(engine, 19);
     engine.m_board.setCell(9, 17, PieceType::L);
     engine.updatePulseAvailability();
     QVERIFY(engine.pulseAvailable());
@@ -370,9 +371,7 @@ void TestEngine::gravityPulseFiveLineCascadeScoresAboveQuad()
 
     // Fill 5 rows in cols 0..8 and stack 5 floating blocks above a bottom gap in col 9.
     for (int row = 15; row < Board::Rows; ++row) {
-        for (int col = 0; col < Board::Columns - 1; ++col) {
-            engine.m_board.setCell(col, row, PieceType::J);
-        }
+        fillRowWithGap(engine, row);
     }
     for (int row = 10; row < 15; ++row) {
         engine.m_board.setCell(9, row, PieceType::L);
@@ -397,13 +396,7 @@ void TestEngine::gravityPulseOrganicChargingAndSprintVictory()
 
     // Organic charging via 4 regular clears caps cleanly at PulseChargeTarget.
     for (int clearIdx = 0; clearIdx < Engine::PulseChargeTarget; ++clearIdx) {
-        engine.m_board.clear();
-        for (int col = 0; col < Board::Columns - 1; ++col) {
-            engine.m_board.setCell(col, 19, PieceType::S);
-        }
-        engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16};
-        engine.hardDrop();
-        engine.finishLineClear();
+        triggerSingleLineClear(engine);
         QCOMPARE(engine.pulseCharge(), clearIdx + 1);
     }
     QVERIFY(engine.pulseReady());
@@ -412,9 +405,7 @@ void TestEngine::gravityPulseOrganicChargingAndSprintVictory()
     engine.m_lines = Engine::SprintTargetLines - 1;
     engine.m_level = 4;
     engine.m_board.clear();
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::T);
-    }
+    fillRowWithGap(engine, 19, PieceType::T);
     engine.m_board.setCell(9, 17, PieceType::O);
     engine.updatePulseAvailability();
 
@@ -448,9 +439,7 @@ void TestEngine::gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop()
 
     // 2. Pausing during a Pulse cascade transitions once to Paused and preserves active piece.
     engine.m_board.clear();
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, 19, PieceType::J);
-    }
+    fillRowWithGap(engine, 19);
     engine.m_board.setCell(9, 17, PieceType::I);
     engine.m_activePiece = PieceState{PieceType::T, 0, 3, 2};
     engine.setPulseCharge(Engine::PulseChargeTarget);

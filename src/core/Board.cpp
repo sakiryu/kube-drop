@@ -1,7 +1,5 @@
 #include "Board.h"
 
-#include <array>
-
 namespace KubeDrop {
 
 /*!
@@ -218,14 +216,10 @@ int Board::ghostY(const PieceState &piece) const
     }
 
     PieceState candidate = piece;
-    while (true) {
-        PieceState next = candidate;
-        ++next.y;
-        if (!canPlace(next)) {
-            return candidate.y;
-        }
-        candidate = next;
+    while (canPlace(candidate)) {
+        ++candidate.y;
     }
+    return candidate.y - 1;
 }
 
 } // namespace KubeDrop
