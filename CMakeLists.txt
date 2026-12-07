@@ -171,3 +171,28 @@ if(BUILD_TESTING)
     kubedrop_add_test(TestCore tests/TestCore.cpp KubeDropCore)
     kubedrop_add_test(TestEngine tests/TestEngine.cpp KubeDropEngine KubeDropEngineplugin)
 endif()
+
+# 5. QDoc documentation target (generates docs/html from docs/kubedrop.qdoc and C++ comments)
+find_program(QDOC_EXECUTABLE
+    NAMES qdoc
+    HINTS "${Qt6_DIR}/../../../bin"
+)
+if(QDOC_EXECUTABLE)
+    get_target_property(_qt_core_inc Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)
+    get_target_property(_qt_qml_inc Qt6::Qml INTERFACE_INCLUDE_DIRECTORIES)
+    set(_qdoc_includes)
+    foreach(_inc IN LISTS _qt_core_inc _qt_qml_inc)
+        list(APPEND _qdoc_includes "-I${_inc}")
+    endforeach()
+    list(REMOVE_DUPLICATES _qdoc_includes)
+
+    add_custom_target(docs
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_SOURCE_DIR}/docs/html"
+        COMMAND "${QDOC_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/docs/kubedrop.qdocconf"
+            ${_qdoc_includes}
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        COMMENT "Generating KubeDrop HTML tutorial & API reference with QDoc"
+        VERBATIM
+    )
+endif()

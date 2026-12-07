@@ -241,8 +241,8 @@ void Engine::togglePause()
 }
 
 /*!
-    Pauses or resumes the active round while preserving remaining gravity, lock,
-    and stopwatch durations.
+    Pauses (\a paused is \c true) or resumes (\a paused is \c false) the active
+    round while preserving remaining gravity, lock, and stopwatch durations.
 */
 void Engine::setPaused(bool paused)
 {
@@ -297,7 +297,7 @@ void Engine::setPaused(bool paused)
 }
 
 /*!
-    Moves the active piece one column left if possible.
+    Moves the active piece one column left if possible. Returns \c true on success.
 */
 bool Engine::moveLeft()
 {
@@ -305,7 +305,7 @@ bool Engine::moveLeft()
 }
 
 /*!
-    Moves the active piece one column right if possible.
+    Moves the active piece one column right if possible. Returns \c true on success.
 */
 bool Engine::moveRight()
 {
@@ -314,6 +314,7 @@ bool Engine::moveRight()
 
 /*!
     Advances the active piece one row downward, awarding 1 point on success.
+    Returns \c true if the piece moved down.
 */
 bool Engine::softDrop()
 {
@@ -355,6 +356,7 @@ void Engine::hardDrop()
 
 /*!
     Rotates the active piece 90 degrees clockwise using SRS wall kicks.
+    Returns \c true if the rotation succeeded.
 */
 bool Engine::rotateClockwise()
 {
@@ -363,6 +365,7 @@ bool Engine::rotateClockwise()
 
 /*!
     Rotates the active piece 90 degrees counter-clockwise using SRS wall kicks.
+    Returns \c true if the rotation succeeded.
 */
 bool Engine::rotateCounterClockwise()
 {
@@ -371,6 +374,7 @@ bool Engine::rotateCounterClockwise()
 
 /*!
     Swaps the active piece with the Hold slot (allowed once per locked piece).
+    Returns \c true if the swap succeeded.
 */
 bool Engine::hold()
 {
@@ -402,6 +406,7 @@ bool Engine::hold()
     Fires the Gravity Pulse when fully charged and the board contains at least
     one gap below a locked block. Collapses all floating blocks straight down
     and triggers cascade line clears (with bonus points) if any rows fill.
+    Returns \c true if the pulse fired.
 */
 bool Engine::triggerPulse()
 {
@@ -440,7 +445,7 @@ bool Engine::triggerPulse()
 }
 
 /*!
-    Seeds the internal 7-bag generator for deterministic testing.
+    Seeds the internal 7-bag generator with \a seed for deterministic testing.
 */
 void Engine::setSeed(std::uint32_t seed)
 {

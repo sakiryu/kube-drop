@@ -1,0 +1,58 @@
+project = KubeDrop
+description = KubeDrop Developer Tutorial & API Reference
+version = 1.0.0
+
+outputdir = html
+outputformats = HTML
+locationinfo = false
+
+headerdirs = ../src
+sourcedirs = ../src .
+imagedirs = images
+
+sources.fileextensions = "*.cpp *.qdoc"
+headers.fileextensions = "*.h"
+
+includepaths = -I../src/core -I../src/model -I../src/engine
+
+navigation.landingpage = "How to Build KubeDrop with C++17, Qt 6, and Felgo 4"
+navigation.landingtitle = "KubeDrop Developer Tutorial"
+navigation.cppclassespage = "KubeDrop C++ Classes"
+
+ignorewords += KubeDrop
+
+HTML.stylesheets = style/kubedrop.css
+HTML.headerstyles = \
+    "  <link rel=\"stylesheet\" type=\"text/css\" href=\"style/kubedrop.css\" />\n"
+
+HTML.endheader = \
+    "</head>\n"
+
+HTML.postheader = \
+    "<body>\n" \
+    "<header class=\"kd-topbar\">\n" \
+    "  <div class=\"kd-topbar-inner\">\n" \
+    "    <a class=\"kd-brand\" href=\"index.html\">\n" \
+    "      <span class=\"kd-brand-badge\">FELGO 4 &middot; QT 6 &middot; C++17</span>\n" \
+    "      <span class=\"kd-brand-title\">KubeDrop Documentation</span>\n" \
+    "    </a>\n" \
+    "    <nav class=\"kd-nav\">\n" \
+    "      <a href=\"index.html\">Tutorial</a>\n" \
+    "      <a href=\"index.html#architecture-overview\">Architecture</a>\n" \
+    "      <a href=\"kubedrop-module.html\">C++ API Reference</a>\n" \
+    "    </nav>\n" \
+    "  </div>\n" \
+    "</header>\n" \
+    "<div class=\"navigationbar\">\n" \
+    "  <ul>\n"
+
+HTML.postpostheader = \
+    "  </ul>\n" \
+    "</div>\n" \
+    "<main class=\"context\">\n"
+
+HTML.footer = \
+    "</main>\n" \
+    "<footer class=\"kd-footer\">\n" \
+    "  KubeDrop 1.0.0 &middot; Pure C++17 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc\n" \
+    "</footer>\n"

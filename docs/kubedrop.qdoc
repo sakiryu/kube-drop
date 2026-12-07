@@ -1,0 +1,616 @@
+/*!
+    \module KubeDrop
+    \title KubeDrop C++ Classes
+    \brief Core C++17 domain rules, Qt list model, and QML-exposed simulation engine.
+
+    The \c KubeDrop module combines a pure C++17 puzzle core (\l {KubeDrop::Board})
+    with Qt 6's declarative QML integration (\l {KubeDrop::BoardModel} and
+    \l {KubeDrop::Engine}). Together they power the
+    \l {How to Build KubeDrop with C++17, Qt 6, and Felgo 4}{KubeDrop} game while
+    remaining 100% headlessly testable via \c QTest and \c CTest.
+*/
+
+/*!
+    \namespace KubeDrop
+    \inmodule KubeDrop
+    \brief Namespace containing KubeDrop's pure C++ core, list model, and engine.
+*/
+
+/*!
+    \page index.html
+    \title How to Build KubeDrop with C++17, Qt 6, and Felgo 4
+    \brief Step-by-step developer tutorial for building a neon-arcade falling-block game
+           with a pure C++17 simulation core, Qt 6 QML bridge, and declarative Felgo 4 UI.
+
+    \div {class="toc"}
+    \b {Tutorial Contents}
+    \list
+        \li \l {What You Will Build}
+        \li \l {Architecture Overview}
+        \li \l {Step 1: Project Setup with Modern Felgo 4.4 CMake}
+        \li \l {Step 2: Building the Pure C++17 Core}
+        \li \l {Step 3: Bridging C++ to QML}
+        \li \l {Step 4: Crafting the Neon Pixel Felgo UI}
+        \li \l {Step 5: Cross-Platform Input, Persistence & Audio}
+        \li \l {Step 6: Testing, Sanitizers, Linting & Publishing}
+        \li \l {Where to Go From Here}
+        \li \l {KubeDrop C++ Classes}{C++ API Reference}
+    \endlist
+    \enddiv
+
+    In this tutorial, you will learn how to build \b KubeDrop — a cross-platform,
+    neon-arcade falling-block puzzle game built with \b C++17, \b {Qt 6}, and \b {Felgo 4}.
+
+    Most introductory Felgo game tutorials implement their gameplay loop directly in QML
+    and JavaScript. That works brilliantly for quick prototypes, but real-world production
+    games often benefit from a clean split:
+
+    \list
+        \li \b {Pure C++17 domain rules} for collision, Super Rotation System (SRS) wall kicks,
+            line clears, and deterministic unit testing with zero Qt runtime overhead.
+        \li \b {A thin Qt 6 bridge} using \c QAbstractListModel and \c QML_ELEMENT so QML
+            never touches raw arrays or game math.
+        \li \b {A declarative Felgo 4 presentation layer} handling multi-resolution scaling,
+            scene transitions, keyboard + touch input, persistent high scores, and retro audio.
+    \endlist
+
+    To give the classic genre a tactical twist of our own, KubeDrop also introduces
+    \b {Gravity Pulse}: clearing 4 lines fills a neon energy bar; activating Pulse collapses
+    every floating block straight down through gaps column-by-column to rescue a messy stack
+    or trigger high-scoring \b Cascade bonus clears.
+
+    \section1 What You Will Build
+
+    By the end of this walkthrough, you will understand every layer of a shippable game that
+    supports two modes (\b Endless and \b {Sprint 40L}), full 7-bag randomization, SRS wall
+    kicks, ghost landing previews, Hold/Next slots, Gravity Pulse cascades, desktop keyboard
+    and mobile swipe controls, and persistent high scores.
+
+    \table
+        \header
+            \li Title Screen (\c MenuScene)
+            \li Active Play (\c PlayScene)
+        \row
+            \li \inlineimage menu-screen.png
+                \br Neon Pixel title screen with mode select and persistent records.
+            \li \inlineimage gameplay-screen.png
+                \br Endless playfield with active piece, ghost landing outline, Hold, and Next.
+        \header
+            \li Gravity Pulse Ready (4/4 Charge)
+            \li Pause & Round Summary Modal
+        \row
+            \li \inlineimage pulse-ready.png
+                \br Gravity Pulse fully charged with floating combo callout and lit \c {PULSE [E]} trigger.
+            \li \inlineimage pause-overlay.png
+                \br Opaque neon pause modal layered cleanly over the dimmed playfield scrim.
+    \endtable
+
+    \section1 Architecture Overview
+
+    Before writing code, let's look at how data and control flow through the application:
+
+    \image architecture.png Three-layer KubeDrop architecture: pure C++17 core, Qt 6 bridge, and Felgo 4 UI
+
+    \section2 Why Three Layers?
+
+    \list 1
+        \li \b {Domain Core (\c KubeDropCore):} \c Tetromino.h and \l {KubeDrop::Board} include
+            \e zero Qt headers. They compile in milliseconds with standard C++17 toolchains,
+            can be fuzzed under AddressSanitizer in isolation, and enforce every board invariant
+            deterministically.
+        \li \b {Qt 6 / QML Bridge (\c KubeDropEngine):} \l {KubeDrop::BoardModel} and
+            \l {KubeDrop::Engine} wrap the core into a static Qt 6 QML module (\c {URI KubeDrop}).
+            Both the app executable and our headless \c TestEngine suite link the exact same
+            compiled library.
+        \li \b {Presentation Layer (\c KubeDropUI):} \c Main.qml, \c MenuScene.qml,
+            \c PlayScene.qml, and seven focused components bind declaratively to \c Engine
+            properties, call \c Q_INVOKABLE actions on input, and animate feedback signals.
+    \endlist
+
+    \section2 Why Event-Driven QTimers Instead of a 60 FPS Tick Loop?
+
+    Traditional real-time action engines run a continuous \c {update(dt)} and \c {render()} loop
+    every 16 ms. A falling-block puzzle game is fundamentally \e {discrete and event-driven}:
+    between user inputs and gravity ticks, nothing on the 10x20 grid changes.
+
+    In Qt Quick and Felgo, the \b {Qt Scene Graph} already owns the 60+ FPS render thread
+    for smooth \c NumberAnimation transitions, callout banners, and button feedback. Letting
+    \l {KubeDrop::Engine} drive simulation state with precise \c QTimer instances (gravity
+    drop, lock delay, and the 220 ms line-clear flash) keeps idle CPU usage near zero,
+    eliminates fixed-timestep accumulator boilerplate, and makes every transition trivially
+    reproducible in unit tests.
+
+    \section1 Step 1: Project Setup with Modern Felgo 4.4 CMake
+
+    Felgo 4 replaces legacy \c qmake / \c config.json workflows with first-class CMake
+    product metadata and Qt 6's \c qt_add_qml_module() API.
+
+    In \c CMakeLists.txt, we start by opting into modern Qt 6 QML policies (\c QTP0001 and
+    \c QTP0004) and setting the Felgo \c PRODUCT_* variables only when not overridden from
+    the command line:
+
+    \code
+    cmake_minimum_required(VERSION 3.22)
+    project(KubeDrop VERSION 1.0.0 LANGUAGES CXX)
+
+    set(CMAKE_AUTOMOC ON)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_EXTENSIONS OFF)
+
+    find_package(Qt6 REQUIRED COMPONENTS Core Gui Qml Quick Widgets)
+    find_package(Felgo REQUIRED)
+
+    if(NOT PRODUCT_TITLE)
+        set(PRODUCT_TITLE "KubeDrop")
+    endif()
+    if(NOT PRODUCT_IDENTIFIER)
+        set(PRODUCT_IDENTIFIER "com.kubedrop.app")
+    endif()
+    if(NOT PRODUCT_STAGE)
+        set(PRODUCT_STAGE "test")
+    endif()
+    \endcode
+
+    Next, we split our C++ code into two static libraries before declaring the Felgo
+    executable:
+
+    \code
+    # 1. Pure C++17 core (zero Qt dependencies)
+    add_library(KubeDropCore STATIC
+        src/core/Tetromino.h
+        src/core/Board.h
+        src/core/Board.cpp
+    )
+    target_include_directories(KubeDropCore PUBLIC src/core)
+
+    # 2. Static Qt 6 QML module compiled once and shared by app + tests
+    qt_add_qml_module(KubeDropEngine
+        STATIC
+        URI KubeDrop
+        VERSION 1.0
+        OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/KubeDrop"
+        SOURCES
+            src/model/BoardModel.h
+            src/model/BoardModel.cpp
+            src/engine/Engine.h
+            src/engine/Engine.cpp
+    )
+    target_link_libraries(KubeDropEngine PUBLIC KubeDropCore Qt6::Core Qt6::Qml)
+    \endcode
+
+    Finally, \c appKubeDrop registers our QML singleton \c qml/common/Style.qml, compiles all
+    QML files and assets (WAV audio + SIL OFL fonts) into QRC resources, and calls
+    \c felgo_configure_executable(appKubeDrop):
+
+    \code
+    set_source_files_properties(qml/common/Style.qml
+        PROPERTIES QT_QML_SINGLETON_TYPE TRUE
+    )
+
+    qt_add_executable(appKubeDrop src/main.cpp)
+    felgo_configure_executable(appKubeDrop)
+
+    qt_add_qml_module(appKubeDrop
+        URI KubeDropUI
+        VERSION 1.0
+        QML_FILES ${QML_FILES}
+        RESOURCES ${ASSET_FILES}
+        NO_RESOURCE_TARGET_PATH
+    )
+
+    target_link_libraries(appKubeDrop PRIVATE
+        KubeDropEngine
+        KubeDropEngineplugin
+        Felgo
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Widgets
+    )
+    \endcode
+
+    \note Linking \c KubeDropEngineplugin alongside \c KubeDropEngine ensures Qt's static
+    QML plugin initializer automatically registers \c {import KubeDrop} in both the game
+    executable and headless QML component tests.
+
+    \section1 Step 2: Building the Pure C++17 Core
+
+    The \c src/core/ folder holds all puzzle mechanics with zero framework lock-in.
+
+    \section2 Compile-Time SRS Tables (\c Tetromino.h)
+
+    Rather than computing 2D rotation matrices at runtime or allocating vectors on every
+    input, \c src/core/Tetromino.h stores all 7 tetromino shapes across 4 rotations and all
+    official Super Rotation System (SRS) wall-kick test offsets in \c constexpr
+    \c std::array tables:
+
+    \code
+    enum class PieceType : std::uint8_t {
+        None = 0, I = 1, O = 2, T = 3, S = 4, Z = 5, J = 6, L = 7
+    };
+
+    struct CellOffset { int x = 0; int y = 0; };
+
+    struct PieceState {
+        PieceType type = PieceType::None;
+        int rotation = 0;
+        int x = 0;
+        int y = 0;
+    };
+
+    constexpr ShapeCells pieceShape(PieceType type, int rotation) noexcept;
+    constexpr KickOffsets srsWallKicks(PieceType type, int fromRot, int toRot) noexcept;
+    \endcode
+
+    Notice a small elegance in \c srsWallKicks(): counterclockwise kick tables are simply the
+    negated clockwise offsets of the reverse transition, cutting the table definitions in half
+    while guaranteeing exact symmetry.
+
+    \section2 Grid State, Ghost Projection & Gravity Pulse (\c Board)
+
+    \l {KubeDrop::Board} stores the 10x20 grid in a cache-friendly flat
+    \c {std::array<PieceType, 200>}. Placement checks (\l {KubeDrop::Board::canPlace}{Board::canPlace()}),
+    ghost landing projection (\l {KubeDrop::Board::ghostY}{Board::ghostY()}), and row clearing
+    (\l {KubeDrop::Board::clearRows}{Board::clearRows()}) are all O(1) or linear passes over 200 bytes.
+
+    What makes KubeDrop's gameplay distinct is \b {Gravity Pulse}. Internally,
+    \l {KubeDrop::Board::applyGravityCascade}{Board::applyGravityCascade()} compacts each column independently from
+    bottom to top, pulling every floating block down through empty gaps beneath it:
+
+    \code
+    int Board::applyGravityCascade()
+    {
+        int settledCells = 0;
+
+        for (int col = 0; col < Columns; ++col) {
+            int writeRow = Rows - 1;
+            for (int readRow = Rows - 1; readRow >= 0; --readRow) {
+                const PieceType cell = cellAt(col, readRow);
+                if (cell == PieceType::None) {
+                    continue;
+                }
+                if (writeRow != readRow) {
+                    setCell(col, writeRow, cell);
+                    setCell(col, readRow, PieceType::None);
+                    ++settledCells;
+                }
+                --writeRow;
+            }
+        }
+
+        return settledCells;
+    }
+    \endcode
+
+    Pairing this with \l {KubeDrop::Board::canCascade}{Board::canCascade()} lets the engine and UI know at any
+    instant whether firing Gravity Pulse would actually move at least one block — so the
+    player can never waste a full charge on an already-compact stack (the HUD displays
+    \c {NO GAPS} until an overhang exists).
+
+    \section1 Step 3: Bridging C++ to QML
+
+    \section2 Diffed Model Updates (\c BoardModel)
+
+    Exposing 200 cells to QML is cleanest with a \c QAbstractListModel subclass. A common
+    mistake is calling \c beginResetModel() / \c endResetModel() on every piece movement,
+    which tears down and recreates all 200 QML delegate items.
+
+    Instead, \l {KubeDrop::BoardModel} keeps a fixed 200-row snapshot of \c {pieceType},
+    \c {isGhost}, and \c {isClearing}. When \l {KubeDrop::BoardModel::sync}{BoardModel::sync()} runs, it
+    composes the locked grid, projected ghost piece, active piece, and any flashing rows into
+    a temporary array, diffs against the previous snapshot, and emits \c dataChanged() only
+    for contiguous spans that actually changed — along with the exact \c QList<int> of
+    modified roles:
+
+    \code
+    int spanStart = -1;
+    bool pieceChanged = false;
+    bool ghostChanged = false;
+    bool clearChanged = false;
+
+    auto flushSpan = [&](int spanEnd) {
+        QList<int> roles;
+        if (pieceChanged) roles.append(PieceTypeRole);
+        if (ghostChanged) roles.append(IsGhostRole);
+        if (clearChanged) roles.append(IsClearingRole);
+        emit dataChanged(index(spanStart, 0), index(spanEnd, 0), roles);
+        spanStart = -1;
+        pieceChanged = ghostChanged = clearChanged = false;
+    };
+    \endcode
+
+    On a typical left/right move, only 4 to 8 delegates update a single binding — zero
+    delegate allocations and zero unnecessary QML re-evaluations.
+
+    \section2 Simulation Controller & Testable DI (\c Engine)
+
+    \l {KubeDrop::Engine} is registered directly with Qt 6's declarative macro:
+
+    \code
+    class Engine : public QObject
+    {
+        Q_OBJECT
+        QML_ELEMENT
+
+        Q_PROPERTY(BoardModel *boardModel READ boardModel CONSTANT FINAL)
+        Q_PROPERTY(State state READ state NOTIFY stateChanged FINAL)
+        Q_PROPERTY(Mode mode READ mode NOTIFY modeChanged FINAL)
+        Q_PROPERTY(int score READ score NOTIFY scoreChanged FINAL)
+        Q_PROPERTY(int pulseCharge READ pulseCharge NOTIFY pulseChanged FINAL)
+        Q_PROPERTY(bool pulseAvailable READ pulseAvailable NOTIFY pulseChanged FINAL)
+        ...
+    };
+    \endcode
+
+    Several production details inside \c Engine make gameplay feel tight and bug-free:
+
+    \list
+        \li \b {7-Bag Randomizer:} Shuffles all 7 pieces per bag using \c std::mt19937 seeded
+            from \c QRandomGenerator::global()->generate(), guaranteeing fair piece
+            distribution without dry spells.
+        \li \b {Anti-Stall Lock Delay:} Grounded pieces get a 400 ms lock grace period so
+            players can slide or wall-kick into tight spots, capped at 12 resets per lowest
+            row reached (\c m_lowestPieceY) to prevent infinite floor-kick stalling.
+        \li \b {Pause-Preserved Timers:} Pausing records the exact remaining milliseconds on
+            both the gravity and lock timers and pauses the \c QElapsedTimer Sprint stopwatch,
+            so toggling pause repeatedly can never reset gravity or stretch your time.
+        \li \b {Safe Gravity Pulse Overlap Resolution:} If a mid-air active piece overlaps
+            cells affected by a Pulse cascade, \c resolveActivePieceOverlap() gently lifts it
+            clear before checking for resulting Cascade line clears.
+        \li \b {Dependency Injection Over \c friend Classes:} Instead of exposing private
+            internals to unit tests via \c {friend class TestEngine}, \c Engine provides a
+            lightweight \c Engine::Config struct (overridable timer durations and
+            \c PieceGenerator callback). Production QML uses the zero-argument constructor
+            with sensible defaults; tests inject deterministic piece sequences and 10 ms
+            timers through the exact same public API.
+    \endlist
+
+    \section1 Step 4: Crafting the Neon Pixel Felgo UI
+
+    \section2 Bundling Retro Pixel Fonts in \c main.cpp
+
+    To guarantee identical retro arcade typography on Windows, macOS, Linux, Android, and iOS
+    without relying on system fonts, \c src/main.cpp registers our bundled SIL OFL TTF fonts
+    (\e {Press Start 2P} for marquee headings and numeric readouts; \e {Silkscreen} for crisp
+    pixel UI labels) before loading \c Main.qml:
+
+    \code
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/PressStart2P-Regular.ttf"));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/Silkscreen-Regular.ttf"));
+    QFontDatabase::addApplicationFont(QStringLiteral(":/assets/fonts/Silkscreen-Bold.ttf"));
+
+    FelgoApplication felgo;
+    felgo.setPreservePlatformFonts(false);
+
+    QQmlApplicationEngine engine;
+    felgo.initialize(&engine);
+    felgo.setLicenseKey(PRODUCT_LICENSE_KEY);
+    felgo.setMainQmlFileName(QStringLiteral("qrc:/qml/Main.qml"));
+
+    QObject::connect(
+        &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
+        []() { QCoreApplication::exit(-1); }, Qt::QueuedConnection);
+
+    engine.load(QUrl(felgo.mainQmlFileName()));
+    \endcode
+
+    \section2 Avoiding the Felgo \c Theme Singleton Collision
+
+    \important When importing both \c Felgo and your own QML module in the same file,
+    \b {do not name your custom palette singleton \c Theme.qml}! Felgo already exports
+    \c {singleton Theme 4.0} from the \c Felgo module. Any file importing both modules will
+    resolve \c Theme to Felgo's built-in app theme rather than yours, causing custom palette
+    properties to evaluate to \c undefined.
+
+    KubeDrop names its palette and formatting singleton \c qml/common/Style.qml
+    (\c {Style.neonCyan}, \c {Style.panelBg}, \c {Style.fontDisplay}, \c {Style.formatTime()}).
+    It compiles cleanly with zero \c qmllint warnings and stays 100% isolated from Felgo's
+    built-in \c Theme.
+
+    \section2 Scene State Machine & Portrait Window Sizing (\c Main.qml)
+
+    \c Main.qml hosts a single Felgo \c GameWindow, a single C++ \c Engine instance, Felgo
+    \c Storage, sound effects, and two Felgo \c Scene components (\c MenuScene and
+    \c PlayScene) toggled declaratively via QML \c State transitions:
+
+    \code
+    GameWindow {
+        id: root
+
+        width: 420
+        height: 740
+        screenWidth: 420
+        screenHeight: 740
+        storeWindowGeometry: false
+        state: "menu"
+        activeScene: menuScene
+
+        Engine {
+            id: engine
+            onPieceMoved: moveSound.play()
+            onPieceRotated: rotateSound.play()
+            onPieceLocked: lockSound.play()
+            onPulseTriggered: pulseSound.play()
+            onLinesCleared: clearSound.play()
+            onLevelUp: levelUpSound.play()
+            onEnded: (finalScore, totalLines) => {
+                overSound.play()
+                root.lastRoundWasRecord = engine.mode === Engine.Endless
+                    && recordStore.recordEndless(finalScore, totalLines)
+            }
+            onWon: (elapsedMs, finalScore) => {
+                levelUpSound.play()
+                root.lastRoundWasRecord = recordStore.recordSprint(elapsedMs)
+            }
+        }
+        ...
+    }
+    \endcode
+
+    \note Setting \c width / \c height alongside \c screenWidth / \c screenHeight on Felgo 4's
+    \c GameWindow ensures desktop builds immediately launch in portrait proportions while
+    mobile builds still automatically fill the physical display.
+
+    \section2 Reusable Neon Arcade Components
+
+    Every visual piece of KubeDrop lives in a small, single-responsibility QML component under
+    \c qml/components/:
+
+    \table
+        \header
+            \li Component
+            \li Responsibility
+        \row
+            \li \c ArcadeBackdrop.qml
+            \li Deep midnight-violet gradient plus a single GPU-cached \c Canvas drawing the
+                retro pixel grid, twinkling stars, and CRT scanlines (replacing hundreds of
+                individual \c Rectangle items).
+        \row
+            \li \c BlockCell.qml
+            \li Renders one cell as an empty CRT dot, a neon ghost outline, a flashing clear
+                block, or a beveled 8-bit jewel block with specular highlight & shadow edges.
+        \row
+            \li \c BoardView.qml
+            \li Binds a 10x20 \c Grid + \c Repeater directly to \c engine.boardModel, plays
+                hard-drop and Gravity Pulse bounce animations, and displays floating pixel
+                callouts (\c {DOUBLE!}, \c {KUBEDROP!}, \c {CASCADE x2!}).
+        \row
+            \li \c PiecePreview.qml
+            \li Cartridge-style miniature grid rendering the \c HOLD and \c NEXT pieces.
+        \row
+            \li \c ActionButton.qml
+            \li Sharp pixel-beveled neon button with tactile press-shift animation.
+        \row
+            \li \c StatReadout.qml
+            \li Reusable label + arcade numeric readout + optional caption used across the
+                title records panel, gameplay HUD, and round summary modal.
+        \row
+            \li \c StatusOverlay.qml
+            \li Full-window dimmed CRT scrim (\c {z: 100}) presenting \c PAUSED,
+                \c {ROUND OVER}, and \c {STAGE CLEAR!} actions while absorbing pointer events.
+    \endtable
+
+    \section1 Step 5: Cross-Platform Input, Persistence & Audio
+
+    \section2 Desktop Keyboard + Mobile Touch Gestures
+
+    \c PlayScene.qml supports both desktop and touch devices seamlessly:
+
+    \list
+        \li \b {Keyboard:} \c Keys.forwardTo forwards events to a dedicated
+            \c keyboardController supporting Arrow keys and \c WASD for movement/rotation,
+            \c Space for hard drop, \c C / \c Shift for Hold, \c E / \c Enter for Gravity
+            Pulse, and \c P / \c Esc for pause. Any \c Ctrl / \c Alt chord is ignored so
+            Felgo's desktop resolution shortcuts (\c {Ctrl+1..8}) and OS shortcuts keep
+            working.
+        \li \b {Touch:} A \c MouseArea anchored strictly between the HUD and the Gravity Pulse
+            deck handles horizontal drag-to-move, sustained drag-down soft drops, tap-to-rotate,
+            quick flick-down hard drops, and quick flick-up Gravity Pulse triggers — without
+            ever intercepting taps on disabled HUD or Pulse buttons.
+    \endlist
+
+    \section2 Persistent Records with Felgo \c Storage
+
+    Felgo's \c Storage component backs local persistence with SQLite out of the box:
+
+    \code
+    Storage {
+        id: recordStore
+        databaseName: "kubedrop_records"
+
+        property int bestEndlessScore: 0
+        property int bestEndlessLines: 0
+        property int bestSprintMs: 0
+
+        Component.onCompleted: {
+            bestEndlessScore = Number(getValue("bestEndlessScore")) || 0
+            bestEndlessLines = Number(getValue("bestEndlessLines")) || 0
+            bestSprintMs = Number(getValue("bestSprintMs")) || 0
+        }
+    }
+    \endcode
+
+    \section2 Synthesized Arcade SFX & Mobile Lifecycle
+
+    All seven retro audio cues (\c move, \c rotate, \c lock, \c pulse, \c clear, \c levelup,
+    \c over) are original 44.1 kHz 16-bit mono WAV clips played through a compact QML inline
+    component wrapping Felgo's \c GameSoundEffect (which automatically respects
+    \c settings.soundEnabled):
+
+    \code
+    component Sfx: GameSoundEffect {
+        required property string clip
+        source: Qt.resolvedUrl("../assets/audio/" + clip + ".wav")
+    }
+
+    Sfx { id: moveSound; clip: "move" }
+    Sfx { id: pulseSound; clip: "pulse" }
+    \endcode
+
+    Finally, \c Main.qml hooks into Felgo's \c onApplicationPaused signal to auto-pause an
+    active round whenever the player switches apps on mobile or minimizes on desktop, and
+    handles hardware back buttons cleanly on both scenes.
+
+    \section1 Step 6: Testing, Sanitizers, Linting & Publishing
+
+    Because the core and engine are decoupled from the UI, we run a fast automated
+    verification pipeline directly from CMake and CTest:
+
+    \code
+    # Configure, build, lint QML, and run all 24 headless tests
+    cmake -S . -B build -G Ninja
+    cmake --build build --target appKubeDrop TestCore TestEngine appKubeDrop_qmllint
+    ctest --test-dir build --output-on-failure
+    \endcode
+
+    What our verification covers:
+
+    \list
+        \li \b {\c TestCore (9 tests):} Verifies SRS shape bounds, wall-kick symmetry,
+            collision boundaries, line clears, ghost projection, and Gravity Pulse cascades.
+        \li \b {\c TestEngine (15 black-box tests):} Exercises 7-bag fairness, lock-delay
+            anti-stall cap, pause timer preservation, Sprint 40L victory timing, Gravity Pulse
+            overlap & 5+ row cascades, Qt's \c QAbstractItemModelTester on \c BoardModel, and
+            live \c QQmlComponent instantiation of \c {import KubeDrop; Engine {}}.
+        \li \b {AddressSanitizer (\c KUBEDROP_ENABLE_ASAN):} Opt-in CMake flag enabling
+            \c /fsanitize=address on MSVC and \c -fsanitize=address,undefined on Clang/GCC.
+        \li \b {Static Analysis & Formatting:} Zero \c qmllint warnings on project QML,
+            \c {-Wall -Wextra -Wpedantic} clean C++, and official Qt C++ formatting enforced
+            via \c .clang-format.
+    \endlist
+
+    \section2 Switching to a Publish Build
+
+    When you are ready to package KubeDrop for release (hiding Felgo's desktop resolution
+    menu bar and debug watermark), pass \c PRODUCT_STAGE=publish at configure time:
+
+    \code
+    cmake -S . -B build-release -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DPRODUCT_STAGE=publish
+    cmake --build build-release
+    \endcode
+
+    \section2 Regenerating This Documentation
+
+    To rebuild this HTML tutorial and the cross-linked C++ API reference from \c docs/kubedrop.qdoc
+    and the C++ source comments, run the CMake \c docs target (which automatically supplies
+    your Qt 6 include paths to \c qdoc):
+
+    \code
+    cmake --build build --target docs
+    \endcode
+
+    Open \c docs/html/index.html in any browser to explore the generated site.
+
+    \section1 Where to Go From Here
+
+    You now have a clean, maintainable template for hybrid C++17 + Felgo 4 games. Great next
+    extensions to try on top of this architecture:
+
+    \list
+        \li Add a 3-piece \b {Next Queue} by exposing a \c QList<int> from \l {KubeDrop::Engine}.
+        \li Plug in \b {FelgoGameNetwork} for cross-platform leaderboards and achievements.
+        \li Add selectable \b {Visual Cartridges} by swapping color tokens inside \c Style.qml.
+        \li Explore the complete \l {KubeDrop C++ Classes}{C++ API Reference} for
+            \l {KubeDrop::Board}, \l {KubeDrop::BoardModel}, and \l {KubeDrop::Engine}.
+    \endlist
+*/
