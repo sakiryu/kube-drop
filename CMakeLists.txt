@@ -37,11 +37,23 @@ if(NOT PRODUCT_STAGE)
 endif()
 set(FELGO_PLUGINS)
 
+option(KUBEDROP_ENABLE_ASAN "Enable AddressSanitizer (and UBSan on Unix) for C++ targets" OFF)
+
 function(kubedrop_enable_warnings target)
     target_compile_options(${target} PRIVATE
         $<$<BOOL:${MSVC}>:/W4>
         $<$<AND:$<CXX_COMPILER_ID:GNU,Clang,AppleClang>,$<NOT:$<BOOL:${MSVC}>>>:-Wall -Wextra -Wpedantic>
     )
+    if(KUBEDROP_ENABLE_ASAN)
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /fsanitize=address)
+        elseif(NOT MINGW AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang|AppleClang")
+            target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(${target} PRIVATE -fsanitize=address,undefined)
+        else()
+            message(WARNING "KUBEDROP_ENABLE_ASAN is not supported on MinGW; ignoring.")
+        endif()
+    endif()
 endfunction()
 
 # 1. Pure C++ core library (zero Qt dependencies)
