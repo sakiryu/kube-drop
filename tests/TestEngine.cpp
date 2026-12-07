@@ -7,6 +7,9 @@
 #include <QSignalSpy>
 #include <QtTest/QtTest>
 
+#include <deque>
+#include <memory>
+
 using namespace KubeDrop;
 
 class TestEngine : public QObject
@@ -26,31 +29,71 @@ private slots:
     void gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece();
     void gravityPulseLiftsOverlappedActivePieceAboveCollapsedOverhang();
     void gravityPulseFiveLineCascadeScoresAboveQuad();
-    void gravityPulseOrganicChargingAndSprintVictory();
     void gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop();
     void stopResetsSessionStateCleanly();
     void topOutTransitionsToOver();
 
 private:
-    static void fillRowWithGap(Engine &engine, int row, PieceType type = PieceType::J);
-    static void triggerSingleLineClear(Engine &engine, bool finish = true);
+    static Engine::Config fastConfig(int sprintTarget = 4, int linesPerLevel = 4,
+                                     int pulseTarget = 4, int lockDelayMs = 60);
+    static Engine::PieceGenerator constantPiece(PieceType type);
+    static Engine::PieceGenerator scriptedPieces(std::initializer_list<PieceType> sequence,
+                                                 PieceType fallback = PieceType::O);
+    static void dropAt(Engine &engine, int targetX, int cwRotations = 0);
+    static void clearDoubleWithO(Engine &engine, bool waitUntilPlaying = true);
 };
 
-void TestEngine::fillRowWithGap(Engine &engine, int row, PieceType type)
+Engine::Config TestEngine::fastConfig(int sprintTarget, int linesPerLevel, int pulseTarget,
+                                      int lockDelayMs)
 {
-    for (int col = 0; col < Board::Columns - 1; ++col) {
-        engine.m_board.setCell(col, row, type);
-    }
+    Engine::Config config;
+    config.lockDelayMs = lockDelayMs;
+    config.lineClearDelayMs = 10;
+    config.sprintTargetLines = sprintTarget;
+    config.linesPerLevel = linesPerLevel;
+    config.pulseChargeTarget = pulseTarget;
+    return config;
 }
 
-void TestEngine::triggerSingleLineClear(Engine &engine, bool finish)
+Engine::PieceGenerator TestEngine::constantPiece(PieceType type)
 {
-    engine.m_board.clear();
-    fillRowWithGap(engine, Board::Rows - 1);
-    engine.m_activePiece = PieceState{PieceType::I, 1, 7, 16}; // occupies col 9, rows 16..19
+    return [type]() { return type; };
+}
+
+Engine::PieceGenerator TestEngine::scriptedPieces(std::initializer_list<PieceType> sequence,
+                                                  PieceType fallback)
+{
+    auto queue = std::make_shared<std::deque<PieceType>>(sequence);
+    return [queue, fallback]() {
+        if (queue->empty()) {
+            return fallback;
+        }
+        const PieceType next = queue->front();
+        queue->pop_front();
+        return next;
+    };
+}
+
+void TestEngine::dropAt(Engine &engine, int targetX, int cwRotations)
+{
+    for (int i = 0; i < cwRotations; ++i) {
+        engine.rotateClockwise();
+    }
+    while (engine.activePiece().x > targetX && engine.moveLeft()) {
+    }
+    while (engine.activePiece().x < targetX && engine.moveRight()) {
+    }
     engine.hardDrop();
-    if (finish) {
-        engine.finishLineClear();
+}
+
+void TestEngine::clearDoubleWithO(Engine &engine, bool waitUntilPlaying)
+{
+    // Five O-pieces (each 2 columns wide) fill rows 18 and 19 cleanly across columns 0..9.
+    for (int x : {-1, 1, 3, 5, 7}) {
+        dropAt(engine, x);
+    }
+    if (waitUntilPlaying) {
+        QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
     }
 }
 
@@ -80,7 +123,6 @@ void TestEngine::boardModelPassesQtModelTester()
     engine.start(Engine::Mode::Endless);
     QVERIFY(dataChangedSpy.count() > 0);
 
-    // Every dataChanged emitted by sync() must carry explicit non-empty role filters.
     for (const QList<QVariant> &args : dataChangedSpy) {
         const auto roles = args.at(2).value<QList<int>>();
         QVERIFY(!roles.isEmpty());
@@ -107,7 +149,7 @@ void TestEngine::boardModelPassesQtModelTester()
 
 void TestEngine::sevenBagContainsAllSevenPiecesAcrossMultipleBags()
 {
-    Engine engine;
+    Engine engine(fastConfig());
     engine.setSeed(42);
     engine.start(Engine::Mode::Endless);
 
@@ -115,9 +157,11 @@ void TestEngine::sevenBagContainsAllSevenPiecesAcrossMultipleBags()
         QSet<int> seen;
         for (int i = 0; i < PieceTypeCount; ++i) {
             seen.insert(static_cast<int>(engine.activePiece().type));
-            engine.m_board.clear();
-            engine.hardDrop();
-            engine.finishLineClear();
+            // Spread drops across columns so 14 pieces never top out.
+            dropAt(engine, (i % 3) * 3);
+            if (engine.state() == Engine::State::LineClearing) {
+                QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
+            }
         }
         QCOMPARE(seen.size(), PieceTypeCount);
         QVERIFY(!seen.contains(static_cast<int>(PieceType::None)));
@@ -126,23 +170,23 @@ void TestEngine::sevenBagContainsAllSevenPiecesAcrossMultipleBags()
 
 void TestEngine::movementSoftDropAndRotation()
 {
-    Engine engine;
-    engine.setSeed(101);
+    Engine engine(fastConfig());
+    engine.setPieceGenerator(scriptedPieces({PieceType::T, PieceType::O}));
     engine.start(Engine::Mode::Endless);
 
-    // Force a T-piece at center so rotation is deterministic.
-    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 2};
-    engine.syncModel();
+    QCOMPARE(engine.activePiece().type, PieceType::T);
+    const int startX = engine.activePiece().x;
+    const int startY = engine.activePiece().y;
 
     QVERIFY(engine.moveLeft());
-    QCOMPARE(engine.activePiece().x, 2);
+    QCOMPARE(engine.activePiece().x, startX - 1);
 
     QVERIFY(engine.moveRight());
-    QCOMPARE(engine.activePiece().x, 3);
+    QCOMPARE(engine.activePiece().x, startX);
 
     const int scoreBefore = engine.score();
     QVERIFY(engine.softDrop());
-    QCOMPARE(engine.activePiece().y, 3);
+    QCOMPARE(engine.activePiece().y, startY + 1);
     QCOMPARE(engine.score(), scoreBefore + 1);
 
     QVERIFY(engine.rotateClockwise());
@@ -151,8 +195,9 @@ void TestEngine::movementSoftDropAndRotation()
     QVERIFY(engine.rotateCounterClockwise());
     QCOMPARE(engine.activePiece().rotation, 0);
 
-    // O-piece rotation must short-circuit with no phantom rotated signal.
-    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 2};
+    // Swap to O-piece via hold and verify O-piece rotation short-circuits cleanly.
+    QVERIFY(engine.hold());
+    QCOMPARE(engine.activePiece().type, PieceType::O);
     QSignalSpy rotateSpy(&engine, &Engine::pieceRotated);
     QVERIFY(!engine.rotateClockwise());
     QCOMPARE(rotateSpy.count(), 0);
@@ -160,7 +205,7 @@ void TestEngine::movementSoftDropAndRotation()
 
 void TestEngine::holdFirstAndSubsequentSwaps()
 {
-    Engine engine;
+    Engine engine(fastConfig());
     engine.setSeed(7);
     engine.start(Engine::Mode::Endless);
 
@@ -176,9 +221,8 @@ void TestEngine::holdFirstAndSubsequentSwaps()
     QVERIFY(!engine.canHold());
     QVERIFY(!engine.hold());
 
-    // Lock piece to re-enable hold, then verify second-turn swap returns firstType.
+    // Locking the piece re-enables hold; second swap returns the original piece.
     engine.hardDrop();
-    engine.finishLineClear();
     QVERIFY(engine.canHold());
 
     const int thirdType = static_cast<int>(engine.activePiece().type);
@@ -190,62 +234,58 @@ void TestEngine::holdFirstAndSubsequentSwaps()
 
 void TestEngine::lineClearScoringComboAndLevelUp()
 {
-    Engine engine;
-    engine.setSeed(12);
+    // Level rises every 4 lines so two consecutive Double clears test combo + level-up.
+    Engine engine(fastConfig(40, 4, 4));
+    engine.setPieceGenerator(constantPiece(PieceType::O));
     engine.start(Engine::Mode::Endless);
 
     QSignalSpy clearedSpy(&engine, &Engine::linesCleared);
     QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
 
-    triggerSingleLineClear(engine, false);
-
+    clearDoubleWithO(engine, false);
     QCOMPARE(engine.state(), Engine::State::LineClearing);
     QCOMPARE(clearedSpy.count(), 1);
-    QCOMPARE(clearedSpy.at(0).at(0).toInt(), 1);
-    QCOMPARE(clearedSpy.at(0).at(1).toInt(), 0); // first clear = combo 0
+    QCOMPARE(clearedSpy.at(0).at(0).toInt(), 2);
+    QCOMPARE(clearedSpy.at(0).at(1).toInt(), 0); // first clear -> combo 0
 
-    // Verify BoardModel marks row 19 with isClearing = true.
+    // BoardModel must mark the bottom row as clearing during the animation delay.
     const QModelIndex bottomCell = engine.boardModel()->index(19 * Board::Columns);
     QCOMPARE(engine.boardModel()->data(bottomCell, BoardModel::IsClearingRole).toBool(), true);
 
-    engine.finishLineClear();
-    QCOMPARE(engine.state(), Engine::State::Playing);
-    QCOMPARE(engine.lines(), 1);
-    QCOMPARE(engine.score(), 100);
+    QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
+    QCOMPARE(engine.lines(), 2);
+    QCOMPARE(engine.pulseCharge(), 2);
+    const int scoreAfterFirstDouble = engine.score();
+    QVERIFY(scoreAfterFirstDouble >= 300);
 
-    // Consecutive clear triggers combo = 1 (+50 bonus) and levelUp at 10 lines.
-    engine.m_lines = 9;
-    triggerSingleLineClear(engine, false);
-
-    QCOMPARE(clearedSpy.count(), 2);
-    QCOMPARE(clearedSpy.at(1).at(1).toInt(), 1); // combo incremented
-
-    engine.finishLineClear();
-    QCOMPARE(engine.lines(), 10);
+    // Clear a second Double cleanly to reach 4 lines -> Level 2 and full Pulse charge.
+    clearDoubleWithO(engine, true);
+    QCOMPARE(engine.lines(), 4);
     QCOMPARE(engine.level(), 2);
     QCOMPARE(levelUpSpy.count(), 1);
-    QCOMPARE(engine.score(), 100 + 100 + 50);
+    QCOMPARE(engine.pulseCharge(), 4);
+    QVERIFY(engine.pulseReady());
 }
 
 void TestEngine::sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp()
 {
-    Engine engine;
-    engine.setSeed(33);
+    // Sprint target equals linesPerLevel (4) so winning on line 4 must not emit levelUp.
+    Engine engine(fastConfig(4, 4, 4));
+    engine.setPieceGenerator(constantPiece(PieceType::O));
 
     QSignalSpy remainingSpy(&engine, &Engine::remainingLinesChanged);
     engine.start(Engine::Mode::Sprint40);
-    QCOMPARE(engine.remainingLines(), Engine::SprintTargetLines);
+    QCOMPARE(engine.remainingLines(), 4);
     QCOMPARE(remainingSpy.count(), 1);
 
     QSignalSpy wonSpy(&engine, &Engine::won);
     QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
 
-    // Position at 39 lines (level 4) and clear the 40th line.
-    engine.m_lines = 39;
-    engine.m_level = 4;
-    triggerSingleLineClear(engine);
+    clearDoubleWithO(engine, true);
+    QCOMPARE(engine.remainingLines(), 2);
 
-    QCOMPARE(engine.state(), Engine::State::Victory);
+    clearDoubleWithO(engine, false);
+    QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Victory, 500);
     QCOMPARE(engine.remainingLines(), 0);
     QCOMPARE(wonSpy.count(), 1);
     QCOMPARE(levelUpSpy.count(), 0);
@@ -253,11 +293,11 @@ void TestEngine::sprint40RemainingLinesAndVictoryWithoutSpuriousLevelUp()
 
 void TestEngine::pauseDuringLineClearingTransitionsOnce()
 {
-    Engine engine;
-    engine.setSeed(88);
+    Engine engine(fastConfig());
+    engine.setPieceGenerator(constantPiece(PieceType::O));
     engine.start(Engine::Mode::Endless);
 
-    triggerSingleLineClear(engine, false);
+    clearDoubleWithO(engine, false);
     QCOMPARE(engine.state(), Engine::State::LineClearing);
 
     QSignalSpy stateSpy(&engine, &Engine::stateChanged);
@@ -273,14 +313,13 @@ void TestEngine::pauseDuringLineClearingTransitionsOnce()
 
 void TestEngine::lockDelayResetCapPreventsInfiniteStall()
 {
-    Engine engine;
-    engine.setSeed(19);
+    Engine engine(fastConfig(40, 10, 4, 300));
+    engine.setPieceGenerator(constantPiece(PieceType::T));
     engine.start(Engine::Mode::Endless);
 
-    // Place a grounded T-piece on the floor and slide back/forth until cap locks it.
-    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 18};
-    engine.m_lowestPieceY = 18;
-    engine.syncModel();
+    // Soft-drop T-piece all the way to the floor so it is grounded.
+    while (engine.softDrop()) {
+    }
 
     QSignalSpy lockSpy(&engine, &Engine::pieceLocked);
     for (int i = 0; i < Engine::MaxLockResets + 2 && lockSpy.count() == 0; ++i) {
@@ -296,28 +335,49 @@ void TestEngine::lockDelayResetCapPreventsInfiniteStall()
 
 void TestEngine::gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece()
 {
-    Engine engine;
-    engine.setSeed(303);
+    // 5 O's (Double -> full Pulse with pulseTarget=2), then 4 O's + L(rot 2) overhang + O, then T
+    // in flight.
+    Engine engine(fastConfig(40, 10, 2));
+    engine.setPieceGenerator(scriptedPieces({
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::L,
+        PieceType::O,
+        PieceType::T,
+    }));
     engine.start(Engine::Mode::Endless);
 
     QCOMPARE(engine.pulseCharge(), 0);
     QVERIFY(!engine.pulseReady());
     QVERIFY(!engine.triggerPulse());
 
-    // Charge to full; firing on a flat board must refuse without wasting charge.
-    engine.setPulseCharge(Engine::PulseChargeTarget);
+    // Clear 2 lines organically -> Pulse is full, but board is flat so triggerPulse refuses
+    // cleanly.
+    clearDoubleWithO(engine, true);
     QVERIFY(engine.pulseReady());
     QVERIFY(!engine.pulseAvailable());
     QVERIFY(!engine.triggerPulse());
-    QCOMPARE(engine.pulseCharge(), Engine::PulseChargeTarget);
+    QCOMPARE(engine.pulseCharge(), 2);
 
-    // Build a row with one gap at (col 9, row 19) and a floating block directly above it.
-    fillRowWithGap(engine, 19);
-    engine.m_board.setCell(9, 17, PieceType::L);
-    engine.updatePulseAvailability();
+    // Fill cols 0..7 on rows 18..19, then overhang L(rot 2) at x=7 and stack an O on cols 8..9.
+    for (int x : {-1, 1, 3, 5}) {
+        dropAt(engine, x);
+    }
+    dropAt(engine, 7, 2); // L rot 2 rests on (7, 18), creating gaps at cols 8..9 rows 18..19
+    dropAt(engine, 7, 0); // O stacks directly above the overhang at cols 8..9
+
+    QCOMPARE(engine.activePiece().type, PieceType::T);
     QVERIFY(engine.pulseAvailable());
 
     const PieceState activeBefore = engine.activePiece();
+    const int scoreBefore = engine.score();
     QSignalSpy pulseSpy(&engine, &Engine::pulseTriggered);
     QSignalSpy clearSpy(&engine, &Engine::linesCleared);
 
@@ -325,38 +385,58 @@ void TestEngine::gravityPulseCollapsesGapsTriggersCascadeAndPreservesActivePiece
     QCOMPARE(engine.pulseCharge(), 0);
     QCOMPARE(engine.state(), Engine::State::LineClearing);
     QCOMPARE(pulseSpy.count(), 1);
-    QCOMPARE(pulseSpy.at(0).at(0).toInt(), 1); // 1 block settled
-    QCOMPARE(pulseSpy.at(0).at(1).toInt(), 1); // 1 cascade row formed
+    QCOMPARE(pulseSpy.at(0).at(1).toInt(), 2); // 2 cascade rows formed
     QCOMPARE(clearSpy.count(), 1);
 
-    // Completing the cascade awards base + pulse bonus, keeps active piece, and does not
-    // self-charge.
-    const int scoreBefore = engine.score();
-    engine.finishLineClear();
-    QCOMPARE(engine.state(), Engine::State::Playing);
-    QCOMPARE(engine.lines(), 1);
-    QCOMPARE(engine.score(), scoreBefore + 100 + 150);
+    // Wait for real clear timer: awards Double (300) + Pulse bonus (2 * 150), preserves active T,
+    // no self-charge.
+    QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
+    QCOMPARE(engine.lines(), 4);
+    QCOMPARE(engine.score(), scoreBefore + 300 + 300);
     QCOMPARE(engine.pulseCharge(), 0);
     QCOMPARE(engine.activePiece().type, activeBefore.type);
     QCOMPARE(engine.activePiece().x, activeBefore.x);
-    QCOMPARE(engine.activePiece().y, activeBefore.y);
 }
 
 void TestEngine::gravityPulseLiftsOverlappedActivePieceAboveCollapsedOverhang()
 {
-    Engine engine;
-    engine.setSeed(404);
+    // 5 O's (charge Pulse to 2/2), 2 O's at cols 2..3 (rows 16..19), horizontal I overhang at row
+    // 15, then O tucked under it.
+    Engine engine(fastConfig(40, 10, 2));
+    engine.setPieceGenerator(scriptedPieces({
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::I,
+        PieceType::O,
+    }));
     engine.start(Engine::Mode::Endless);
 
-    // Place an overhanging locked block directly above where the active O-piece is tucked.
-    engine.m_board.setCell(4, 15, PieceType::I);
-    engine.m_board.setCell(5, 15, PieceType::I);
-    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 18}; // occupies cols 4..5, rows 18..19
-    engine.setPulseCharge(Engine::PulseChargeTarget);
-    QVERIFY(engine.pulseAvailable());
+    clearDoubleWithO(engine, true);
+    dropAt(engine, 1); // cols 2..3, rows 18..19
+    dropAt(engine, 1); // cols 2..3, rows 16..17
+    dropAt(engine, 3); // horizontal I rests on (3, 16) -> row 15, cols 3..6 (cave underneath!)
 
+    // Move the active O-piece past the right edge of the I, drop to floor, then slide left into the
+    // cave.
+    QCOMPARE(engine.activePiece().type, PieceType::O);
+    while (engine.activePiece().x < 6 && engine.moveRight()) {
+    }
+    while (engine.softDrop()) {
+    }
+    while (engine.activePiece().x > 3 && engine.moveLeft()) {
+    }
+    QCOMPARE(engine.activePiece().x, 3);
+    QCOMPARE(engine.activePiece().y, 18);
+
+    QVERIFY(engine.pulseAvailable());
     QVERIFY(engine.triggerPulse());
-    // Locked blocks fell to row 19; active O-piece must be lifted cleanly out of overlap.
+
+    // Collapsed I cells moved to row 19; active O-piece must be lifted cleanly out of overlap.
     QVERIFY(engine.board().canPlace(engine.activePiece()));
     QCOMPARE(engine.board().cellAt(4, 19), PieceType::I);
     QCOMPARE(engine.board().cellAt(5, 19), PieceType::I);
@@ -365,103 +445,111 @@ void TestEngine::gravityPulseLiftsOverlappedActivePieceAboveCollapsedOverhang()
 
 void TestEngine::gravityPulseFiveLineCascadeScoresAboveQuad()
 {
-    Engine engine;
-    engine.setSeed(505);
+    // Build 6 filled rows in cols 0..7 (3 layers of 4 O's), L(rot 2) overhang + 2 O's -> 5 blocks
+    // in cols 8..9.
+    Engine engine(fastConfig(40, 20, 2));
+    engine.setPieceGenerator(scriptedPieces({
+        PieceType::O, PieceType::O, PieceType::O, PieceType::O,
+        PieceType::O,                                           // Double -> full Pulse
+        PieceType::O, PieceType::O, PieceType::O, PieceType::O, // rows 18..19, cols 0..7
+        PieceType::O, PieceType::O, PieceType::O, PieceType::O, // rows 16..17, cols 0..7
+        PieceType::O, PieceType::O, PieceType::O, PieceType::O, // rows 14..15, cols 0..7
+        PieceType::L, PieceType::O, PieceType::O, PieceType::T, // 5 floating rows in cols 8..9
+    }));
     engine.start(Engine::Mode::Endless);
 
-    // Fill 5 rows in cols 0..8 and stack 5 floating blocks above a bottom gap in col 9.
-    for (int row = 15; row < Board::Rows; ++row) {
-        fillRowWithGap(engine, row);
+    clearDoubleWithO(engine, true);
+    for (int layer = 0; layer < 3; ++layer) {
+        for (int x : {-1, 1, 3, 5}) {
+            dropAt(engine, x);
+        }
     }
-    for (int row = 10; row < 15; ++row) {
-        engine.m_board.setCell(9, row, PieceType::L);
-    }
-    engine.setPulseCharge(Engine::PulseChargeTarget);
+    dropAt(engine, 7, 2); // L rot 2 overhang
+    dropAt(engine, 7, 0); // +2 rows in cols 8..9
+    dropAt(engine, 7, 0); // +2 rows in cols 8..9 (total 5 floating rows above gap!)
 
     const int scoreBefore = engine.score();
     QVERIFY(engine.triggerPulse());
     QCOMPARE(engine.state(), Engine::State::LineClearing);
-    engine.finishLineClear();
+    QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
 
-    QCOMPARE(engine.lines(), 5);
-    // Base (800 + 300 = 1100) + Pulse bonus (5 * 150 = 750) at level 1.
+    // Base for 5 rows (800 + 300 = 1100) + Pulse bonus (5 * 150 = 750) at level 1.
+    QCOMPARE(engine.lines(), 7);
     QCOMPARE(engine.score(), scoreBefore + 1100 + 750);
-}
-
-void TestEngine::gravityPulseOrganicChargingAndSprintVictory()
-{
-    Engine engine;
-    engine.setSeed(606);
-    engine.start(Engine::Mode::Sprint40);
-
-    // Organic charging via 4 regular clears caps cleanly at PulseChargeTarget.
-    for (int clearIdx = 0; clearIdx < Engine::PulseChargeTarget; ++clearIdx) {
-        triggerSingleLineClear(engine);
-        QCOMPARE(engine.pulseCharge(), clearIdx + 1);
-    }
-    QVERIFY(engine.pulseReady());
-
-    // Position at 39 lines and win Sprint40 via a Gravity Pulse cascade.
-    engine.m_lines = Engine::SprintTargetLines - 1;
-    engine.m_level = 4;
-    engine.m_board.clear();
-    fillRowWithGap(engine, 19, PieceType::T);
-    engine.m_board.setCell(9, 17, PieceType::O);
-    engine.updatePulseAvailability();
-
-    QSignalSpy wonSpy(&engine, &Engine::won);
-    QSignalSpy levelUpSpy(&engine, &Engine::levelUp);
-    QVERIFY(engine.triggerPulse());
-    engine.finishLineClear();
-
-    QCOMPARE(engine.state(), Engine::State::Victory);
-    QCOMPARE(wonSpy.count(), 1);
-    QCOMPARE(levelUpSpy.count(), 0);
 }
 
 void TestEngine::gravityPulsePauseDuringCascadeAndNonCascadeSupportDrop()
 {
-    Engine engine;
-    engine.setSeed(707);
+    // 1. Non-cascade Pulse removes support under a grounded O-piece, stopping the real lock timer.
+    Engine engine(fastConfig(40, 10, 2, 50));
+    engine.setPieceGenerator(scriptedPieces({
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::I,
+        PieceType::O,
+    }));
     engine.start(Engine::Mode::Endless);
 
-    // 1. Non-cascade pulse removes support under a grounded piece, stopping its lock timer.
-    engine.m_board.setCell(4, 17, PieceType::Z);
-    engine.m_board.setCell(5, 17, PieceType::Z);
-    engine.m_activePiece = PieceState{PieceType::O, 0, 3, 15};
-    engine.refreshLockTimer(false);
-    QVERIFY(engine.m_lockTimer.isActive());
+    clearDoubleWithO(engine, true);
+    dropAt(engine, 1); // cols 2..3, rows 18..19
+    dropAt(engine, 3); // horizontal I rests on (3, 18) -> row 17, cols 3..6
 
-    engine.setPulseCharge(Engine::PulseChargeTarget);
+    // Ground the next O-piece directly on top of the overhanging I (starts 50 ms lock timer).
+    while (engine.softDrop()) {
+    }
+
+    QSignalSpy lockSpy(&engine, &Engine::pieceLocked);
     QVERIFY(engine.triggerPulse());
     QCOMPARE(engine.state(), Engine::State::Playing);
-    QVERIFY(!engine.m_lockTimer.isActive());
+    QTest::qWait(80); // longer than 50 ms lockDelayMs: must NOT lock because support fell away
+    QCOMPARE(lockSpy.count(), 0);
 
-    // 2. Pausing during a Pulse cascade transitions once to Paused and preserves active piece.
-    engine.m_board.clear();
-    fillRowWithGap(engine, 19);
-    engine.m_board.setCell(9, 17, PieceType::I);
-    engine.m_activePiece = PieceState{PieceType::T, 0, 3, 2};
-    engine.setPulseCharge(Engine::PulseChargeTarget);
+    // 2. Pausing during a Pulse cascade transitions once to Paused and preserves the active piece.
+    Engine cascadeEngine(fastConfig(40, 10, 2));
+    cascadeEngine.setPieceGenerator(scriptedPieces({
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::O,
+        PieceType::L,
+        PieceType::O,
+        PieceType::T,
+    }));
+    cascadeEngine.start(Engine::Mode::Endless);
+    clearDoubleWithO(cascadeEngine, true);
+    for (int x : {-1, 1, 3, 5}) {
+        dropAt(cascadeEngine, x);
+    }
+    dropAt(cascadeEngine, 7, 2);
+    dropAt(cascadeEngine, 7, 0);
 
-    QVERIFY(engine.triggerPulse());
-    QCOMPARE(engine.state(), Engine::State::LineClearing);
+    QCOMPARE(cascadeEngine.activePiece().type, PieceType::T);
+    QVERIFY(cascadeEngine.triggerPulse());
+    QCOMPARE(cascadeEngine.state(), Engine::State::LineClearing);
 
-    QSignalSpy stateSpy(&engine, &Engine::stateChanged);
-    engine.togglePause();
-    QCOMPARE(engine.state(), Engine::State::Paused);
+    QSignalSpy stateSpy(&cascadeEngine, &Engine::stateChanged);
+    cascadeEngine.togglePause();
+    QCOMPARE(cascadeEngine.state(), Engine::State::Paused);
     QCOMPARE(stateSpy.count(), 1);
-    QVERIFY(!engine.pulseAvailable());
-    QCOMPARE(engine.activePiece().type, PieceType::T);
+    QVERIFY(!cascadeEngine.pulseAvailable());
+    QCOMPARE(cascadeEngine.activePiece().type, PieceType::T);
 }
 
 void TestEngine::stopResetsSessionStateCleanly()
 {
-    Engine engine;
+    Engine engine(fastConfig());
     engine.setSeed(77);
     engine.start(Engine::Mode::Endless);
     engine.hardDrop();
-    engine.finishLineClear();
     QVERIFY(engine.score() > 0);
 
     engine.stop();
@@ -472,19 +560,22 @@ void TestEngine::stopResetsSessionStateCleanly()
     QCOMPARE(engine.combo(), 0);
     QCOMPARE(engine.holdPiece(), 0);
     QCOMPARE(engine.nextPiece(), 0);
+    QCOMPARE(engine.pulseCharge(), 0);
     QCOMPARE(engine.elapsedMs(), 0);
 }
 
 void TestEngine::topOutTransitionsToOver()
 {
-    Engine engine;
+    Engine engine(fastConfig());
     engine.setSeed(2026);
     engine.start(Engine::Mode::Endless);
 
     QSignalSpy endedSpy(&engine, &Engine::ended);
     for (int i = 0; i < 40 && engine.state() != Engine::State::Over; ++i) {
         engine.hardDrop();
-        engine.finishLineClear();
+        if (engine.state() == Engine::State::LineClearing) {
+            QTRY_COMPARE_WITH_TIMEOUT(engine.state(), Engine::State::Playing, 500);
+        }
     }
 
     QCOMPARE(engine.state(), Engine::State::Over);

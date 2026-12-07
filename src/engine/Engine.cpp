@@ -47,7 +47,13 @@ constexpr int ClockNotifyIntervalMs = 50;
 */
 
 Engine::Engine(QObject *parent)
+    : Engine(Config{}, parent)
+{
+}
+
+Engine::Engine(const Config &config, QObject *parent)
     : QObject(parent)
+    , m_config(config)
     , m_boardModel(new BoardModel(this))
     , m_rng(QRandomGenerator::global()->generate())
 {
@@ -56,7 +62,7 @@ Engine::Engine(QObject *parent)
 
     m_lockTimer.setSingleShot(true);
     m_lockTimer.setTimerType(Qt::PreciseTimer);
-    m_lockTimer.setInterval(LockDelayMs);
+    m_lockTimer.setInterval(m_config.lockDelayMs);
     connect(&m_lockTimer, &QTimer::timeout, this, [this]() {
         if (m_state == State::Playing && isGrounded()) {
             lockActivePiece(0, false);
@@ -65,7 +71,7 @@ Engine::Engine(QObject *parent)
 
     m_clearTimer.setSingleShot(true);
     m_clearTimer.setTimerType(Qt::PreciseTimer);
-    m_clearTimer.setInterval(LineClearDelayMs);
+    m_clearTimer.setInterval(m_config.lineClearDelayMs);
     connect(&m_clearTimer, &QTimer::timeout, this, [this]() { finishLineClear(false); });
 
     m_clockTimer.setInterval(ClockNotifyIntervalMs);
@@ -114,7 +120,7 @@ int Engine::lines() const noexcept
 
 int Engine::remainingLines() const noexcept
 {
-    return (m_mode == Mode::Sprint40) ? std::max(0, SprintTargetLines - m_lines) : 0;
+    return (m_mode == Mode::Sprint40) ? std::max(0, m_config.sprintTargetLines - m_lines) : 0;
 }
 
 int Engine::elapsedMs() const noexcept
@@ -150,12 +156,12 @@ int Engine::pulseCharge() const noexcept
 
 int Engine::pulseTarget() const noexcept
 {
-    return PulseChargeTarget;
+    return m_config.pulseChargeTarget;
 }
 
 bool Engine::pulseReady() const noexcept
 {
-    return m_pulseCharge >= PulseChargeTarget;
+    return m_pulseCharge >= m_config.pulseChargeTarget;
 }
 
 bool Engine::pulseAvailable() const noexcept
@@ -170,7 +176,7 @@ bool Engine::pulseAvailable() const noexcept
 void Engine::start(Mode mode)
 {
     resetSession(mode);
-    refillBag();
+    ensureBagReady();
 
     if (!spawnPieceType(takeNextPiece())) {
         haltRound(State::Over);
@@ -273,7 +279,7 @@ void Engine::setPaused(bool paused)
 
     const int gravityDelay =
         (m_remainingGravityMs > 0) ? m_remainingGravityMs : gravityIntervalMs(m_level);
-    const int lockDelay = (m_remainingLockMs > 0) ? m_remainingLockMs : LockDelayMs;
+    const int lockDelay = (m_remainingLockMs > 0) ? m_remainingLockMs : m_config.lockDelayMs;
     m_remainingGravityMs = 0;
     m_remainingLockMs = 0;
     m_gravityTimer.start(gravityDelay);
@@ -441,6 +447,15 @@ void Engine::setSeed(std::uint32_t seed)
     m_rng.seed(seed);
 }
 
+/*!
+    Overrides the default 7-bag generator with a custom \a generator callback
+    (pass an empty function to restore standard 7-bag spawns).
+*/
+void Engine::setPieceGenerator(PieceGenerator generator)
+{
+    m_pieceGenerator = std::move(generator);
+}
+
 const Board &Engine::board() const noexcept
 {
     return m_board;
@@ -536,9 +551,9 @@ void Engine::setHoldPiece(PieceType piece)
 
 void Engine::setPulseCharge(int charge)
 {
-    const int clamped = std::clamp(charge, 0, PulseChargeTarget);
-    const bool nextAvailable =
-        (m_state == State::Playing) && (clamped >= PulseChargeTarget) && m_board.canCascade();
+    const int clamped = std::clamp(charge, 0, m_config.pulseChargeTarget);
+    const bool nextAvailable = (m_state == State::Playing) &&
+                               (clamped >= m_config.pulseChargeTarget) && m_board.canCascade();
     if (m_pulseCharge == clamped && m_pulseAvailable == nextAvailable) {
         return;
     }
@@ -600,6 +615,19 @@ void Engine::haltRound(State finalState)
     syncModel();
 }
 
+void Engine::ensureBagReady()
+{
+    if (m_pieceGenerator) {
+        while (m_bag.size() < 2) {
+            m_bag.push_back(m_pieceGenerator());
+        }
+        return;
+    }
+    if (m_bag.size() < 2) {
+        refillBag();
+    }
+}
+
 void Engine::refillBag()
 {
     std::array<PieceType, PieceTypeCount> bag = {PieceType::I, PieceType::O, PieceType::T,
@@ -613,11 +641,10 @@ void Engine::refillBag()
 
 PieceType Engine::takeNextPiece()
 {
-    if (m_bag.size() < 2) {
-        refillBag();
-    }
+    ensureBagReady();
     const PieceType next = m_bag.front();
     m_bag.pop_front();
+    ensureBagReady();
     if (m_bag.front() != next) {
         emit nextPieceChanged();
     }
@@ -734,7 +761,7 @@ bool Engine::refreshLockTimer(bool isManipulation)
         return true;
     }
     if (isManipulation || !m_lockTimer.isActive()) {
-        m_lockTimer.start(LockDelayMs);
+        m_lockTimer.start(m_config.lockDelayMs);
     }
     return false;
 }
@@ -808,7 +835,7 @@ QVariantList Engine::beginLineClear(bool isPulseClear)
 
     // Freeze Sprint40 stopwatch immediately so the clear animation does not pad winning time.
     const int pendingCount = static_cast<int>(m_pendingClearRows.size());
-    if (m_mode == Mode::Sprint40 && (m_lines + pendingCount) >= SprintTargetLines) {
+    if (m_mode == Mode::Sprint40 && (m_lines + pendingCount) >= m_config.sprintTargetLines) {
         pauseStopwatch();
     }
 
@@ -825,7 +852,7 @@ QVariantList Engine::beginLineClear(bool isPulseClear)
     }
 
     setCombo(m_combo + 1);
-    m_clearTimer.start(LineClearDelayMs);
+    m_clearTimer.start(m_config.lineClearDelayMs);
     return rowList;
 }
 
@@ -857,13 +884,13 @@ void Engine::finishLineClear(bool pauseAfter)
         setLines(newTotalLines);
 
         if (!wasPulseClear) {
-            m_pulseCharge = std::min(PulseChargeTarget, m_pulseCharge + clearedCount);
+            m_pulseCharge = std::min(m_config.pulseChargeTarget, m_pulseCharge + clearedCount);
         }
 
-        if (m_mode == Mode::Sprint40 && m_lines >= SprintTargetLines) {
+        if (m_mode == Mode::Sprint40 && m_lines >= m_config.sprintTargetLines) {
             nextState = State::Victory;
         } else {
-            const int newLevel = (newTotalLines / LinesPerLevel) + 1;
+            const int newLevel = (newTotalLines / m_config.linesPerLevel) + 1;
             if (newLevel > m_level) {
                 setLevel(newLevel);
                 didLevelUp = true;

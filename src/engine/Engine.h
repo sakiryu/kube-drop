@@ -11,10 +11,9 @@
 
 #include <cstdint>
 #include <deque>
+#include <functional>
 #include <random>
 #include <vector>
-
-class TestEngine;
 
 namespace KubeDrop {
 
@@ -56,7 +55,19 @@ public:
     static constexpr int LineClearDelayMs = 220;
     static constexpr int MaxLockResets = 12;
 
+    struct Config
+    {
+        int lockDelayMs = LockDelayMs;
+        int lineClearDelayMs = LineClearDelayMs;
+        int sprintTargetLines = SprintTargetLines;
+        int linesPerLevel = LinesPerLevel;
+        int pulseChargeTarget = PulseChargeTarget;
+    };
+
+    using PieceGenerator = std::function<PieceType()>;
+
     explicit Engine(QObject *parent = nullptr);
+    explicit Engine(const Config &config, QObject *parent = nullptr);
 
     BoardModel *boardModel() const noexcept;
     int columns() const noexcept;
@@ -94,6 +105,7 @@ public:
     Q_INVOKABLE bool triggerPulse();
 
     void setSeed(std::uint32_t seed);
+    void setPieceGenerator(PieceGenerator generator);
     const Board &board() const noexcept;
     PieceState activePiece() const noexcept;
 
@@ -121,8 +133,6 @@ signals:
     void won(int elapsedMs, int finalScore);
 
 private:
-    friend class ::TestEngine;
-
     static int gravityIntervalMs(int level) noexcept;
     static int lineClearPoints(int count, int level) noexcept;
 
@@ -137,6 +147,7 @@ private:
 
     void resetSession(Mode newMode);
     void haltRound(State finalState);
+    void ensureBagReady();
     void refillBag();
     PieceType takeNextPiece();
     bool spawnPieceType(PieceType type);
@@ -156,6 +167,7 @@ private:
     void syncModel();
     void stopTimers();
 
+    Config m_config;
     Board m_board;
     BoardModel *m_boardModel = nullptr;
 
@@ -166,6 +178,7 @@ private:
     QElapsedTimer m_stopwatch;
 
     std::mt19937 m_rng;
+    PieceGenerator m_pieceGenerator;
     std::deque<PieceType> m_bag;
 
     State m_state = State::Idle;
