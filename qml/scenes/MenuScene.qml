@@ -49,8 +49,8 @@ Scene {
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("1UP  READY")
-            color: Theme.neonCyan
-            font.family: Theme.fontPixel
+            color: Style.neonCyan
+            font.family: Style.fontPixel
             font.pixelSize: 10
             font.bold: true
         }
@@ -59,8 +59,8 @@ Scene {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("CRT-88 // FELGO")
-            color: Theme.textMuted
-            font.family: Theme.fontPixel
+            color: Style.textMuted
+            font.family: Style.fontPixel
             font.pixelSize: 10
         }
     }
@@ -123,7 +123,7 @@ Scene {
                                 y: 3
                                 width: 28
                                 height: 28
-                                color: Theme.deepShadow
+                                color: Style.deepShadow
                             }
 
                             BlockCell {
@@ -144,9 +144,9 @@ Scene {
 
                 Repeater {
                     model: [
-                        { d: 3, c: Theme.neonMagenta },
-                        { d: 1, c: Theme.neonCyan },
-                        { d: 0, c: Theme.textPrimary }
+                        { d: 3, c: Style.neonMagenta },
+                        { d: 1, c: Style.neonCyan },
+                        { d: 0, c: Style.textPrimary }
                     ]
 
                     delegate: Text {
@@ -157,7 +157,7 @@ Scene {
                         anchors.verticalCenterOffset: modelData.d
                         text: qsTr("KUBEDROP")
                         color: modelData.c
-                        font.family: Theme.fontDisplay
+                        font.family: Style.fontDisplay
                         font.pixelSize: 27
                     }
                 }
@@ -166,8 +166,8 @@ Scene {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: qsTr("NEON BLOCK PUZZLE + GRAVITY PULSE")
-                color: Theme.neonCyan
-                font.family: Theme.fontPixel
+                color: Style.neonCyan
+                font.family: Style.fontPixel
                 font.pixelSize: 10
             }
         }
@@ -176,9 +176,9 @@ Scene {
         Rectangle {
             width: parent.width
             height: 112
-            color: Theme.panelBg
+            color: Style.panelBg
             border.width: 2
-            border.color: Theme.panelBorder
+            border.color: Style.panelBorder
 
             Column {
                 anchors.fill: parent
@@ -187,8 +187,8 @@ Scene {
 
                 Text {
                     text: qsTr("SELECT MODE")
-                    color: Theme.textMuted
-                    font.family: Theme.fontPixel
+                    color: Style.textMuted
+                    font.family: Style.fontPixel
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -202,9 +202,9 @@ Scene {
                         height: 38
                         fontSize: 11
                         text: qsTr("ENDLESS")
-                        accentColor: root.isEndless ? Theme.neonCyan : Theme.panelBorder
-                        fillColor: root.isEndless ? "#122B45" : Theme.panelInset
-                        textColor: root.isEndless ? Theme.neonCyan : Theme.textSecondary
+                        accentColor: root.isEndless ? Style.neonCyan : Style.panelBorder
+                        fillColor: root.isEndless ? "#122B45" : Style.panelInset
+                        textColor: root.isEndless ? Style.neonCyan : Style.textSecondary
                         onClicked: root.selectedMode = Engine.Endless
                     }
 
@@ -213,9 +213,9 @@ Scene {
                         height: 38
                         fontSize: 11
                         text: qsTr("SPRINT 40L")
-                        accentColor: !root.isEndless ? Theme.neonLime : Theme.panelBorder
-                        fillColor: !root.isEndless ? "#0E3024" : Theme.panelInset
-                        textColor: !root.isEndless ? Theme.neonLime : Theme.textSecondary
+                        accentColor: !root.isEndless ? Style.neonLime : Style.panelBorder
+                        fillColor: !root.isEndless ? "#0E3024" : Style.panelInset
+                        textColor: !root.isEndless ? Style.neonLime : Style.textSecondary
                         onClicked: root.selectedMode = Engine.Sprint40
                     }
                 }
@@ -225,8 +225,8 @@ Scene {
                     text: root.isEndless
                         ? qsTr("SURVIVE RISING SPEED & FIRE PULSE")
                         : qsTr("CLEAR 40 LINES AGAINST THE CLOCK")
-                    color: Theme.textSecondary
-                    font.family: Theme.fontPixel
+                    color: Style.textSecondary
+                    font.family: Style.fontPixel
                     font.pixelSize: 9
                 }
             }
@@ -236,9 +236,9 @@ Scene {
         Rectangle {
             width: parent.width
             height: 84
-            color: Theme.wellBg
+            color: Style.wellBg
             border.width: 2
-            border.color: Theme.panelBorder
+            border.color: Style.panelBorder
 
             Row {
                 anchors.fill: parent
@@ -251,7 +251,7 @@ Scene {
                     labelSize: 10
                     value: root.bestEndlessScore > 0 ? String(root.bestEndlessScore) : "000000"
                     valueSize: 13
-                    valueColor: Theme.neonYellow
+                    valueColor: Style.neonYellow
                     caption: root.bestEndlessLines > 0
                         ? qsTr("%1 LINES").arg(root.bestEndlessLines)
                         : qsTr("NO RUN YET")
@@ -261,7 +261,7 @@ Scene {
                     width: 2
                     height: parent.height - 8
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.panelBorder
+                    color: Style.panelBorder
                 }
 
                 StatReadout {
@@ -269,9 +269,9 @@ Scene {
                     anchors.verticalCenter: parent.verticalCenter
                     label: qsTr("40L RECORD")
                     labelSize: 10
-                    value: root.bestSprintMs > 0 ? Theme.formatTime(root.bestSprintMs) : "--:--.-"
+                    value: root.bestSprintMs > 0 ? Style.formatTime(root.bestSprintMs) : "--:--.-"
                     valueSize: 13
-                    valueColor: Theme.neonLime
+                    valueColor: Style.neonLime
                     caption: root.bestSprintMs > 0 ? qsTr("40L CLEARED") : qsTr("NO RUN YET")
                 }
             }
@@ -287,9 +287,9 @@ Scene {
                 height: 48
                 useDisplayFont: true
                 fontSize: 13
-                accentColor: Theme.neonMagenta
+                accentColor: Style.neonMagenta
                 fillColor: "#3D0A33"
-                textColor: Theme.textPrimary
+                textColor: Style.textPrimary
                 text: qsTr("PRESS START")
                 onClicked: root.startRequested(root.selectedMode)
             }
@@ -298,8 +298,8 @@ Scene {
                 width: parent.width
                 height: 36
                 fontSize: 11
-                accentColor: Theme.panelBorder
-                textColor: Theme.textSecondary
+                accentColor: Style.panelBorder
+                textColor: Style.textSecondary
                 text: root.soundEnabled ? qsTr("SFX: ON") : qsTr("SFX: MUTED")
                 onClicked: root.soundToggled()
             }
@@ -310,8 +310,8 @@ Scene {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             text: qsTr("4 LINES = FULL PULSE · PRESS [E] TO DROP ALL KUBES")
-            color: Theme.neonYellow
-            font.family: Theme.fontPixel
+            color: Style.neonYellow
+            font.family: Style.fontPixel
             font.pixelSize: 9
             wrapMode: Text.WordWrap
 

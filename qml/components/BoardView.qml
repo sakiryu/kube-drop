@@ -39,7 +39,7 @@ Item {
         y: 4
         width: root.frameWidth
         height: root.frameHeight
-        color: Theme.deepShadow
+        color: Style.deepShadow
     }
 
     // Deep CRT playfield well
@@ -52,9 +52,9 @@ Item {
         y: 0
         width: root.frameWidth
         height: root.frameHeight
-        color: Theme.wellBg
+        color: Style.wellBg
         border.width: 2
-        border.color: pulseFlash ? Theme.neonMagenta : Theme.neonCyan
+        border.color: pulseFlash ? Style.neonMagenta : Style.neonCyan
         clip: true
 
         SequentialAnimation {
@@ -143,7 +143,7 @@ Item {
             width: calloutLabel.implicitWidth + 22
             height: 30
             opacity: 0
-            color: Qt.alpha(Theme.bgTop, 0.92)
+            color: Qt.alpha(Style.bgTop, 0.92)
             border.width: 2
             border.color: calloutLabel.color
 
@@ -153,7 +153,7 @@ Item {
                 anchors.verticalCenterOffset: 2
                 text: calloutLabel.text
                 font: calloutLabel.font
-                color: Theme.neonMagenta
+                color: Style.neonMagenta
                 opacity: 0.8
             }
 
@@ -161,8 +161,8 @@ Item {
                 id: calloutLabel
 
                 anchors.centerIn: parent
-                color: Theme.neonYellow
-                font.family: Theme.fontDisplay
+                color: Style.neonYellow
+                font.family: Style.fontDisplay
                 font.pixelSize: 10
             }
         }
@@ -216,9 +216,9 @@ Item {
             pulseSlamAnim.restart()
             if (cascadeLines > 0) {
                 root.suppressNextClearCallout = true
-                root.showCallout(qsTr("CASCADE x%1!").arg(cascadeLines), Theme.neonMagenta)
+                root.showCallout(qsTr("CASCADE x%1!").arg(cascadeLines), Style.neonMagenta)
             } else {
-                root.showCallout(qsTr("PULSE DROP!"), Theme.neonMagenta)
+                root.showCallout(qsTr("PULSE DROP!"), Style.neonMagenta)
             }
         }
 
@@ -229,20 +229,20 @@ Item {
             }
 
             let label = qsTr("CLEAR!")
-            let tone = Theme.neonCyan
+            let tone = Style.neonCyan
 
             if (count > 4) {
                 label = qsTr("MEGA x%1!").arg(count)
-                tone = Theme.neonMagenta
+                tone = Style.neonMagenta
             } else if (count === 4) {
                 label = qsTr("KUBEDROP!")
-                tone = Theme.neonYellow
+                tone = Style.neonYellow
             } else if (count === 3) {
                 label = qsTr("TRIPLE!")
-                tone = Theme.neonLime
+                tone = Style.neonLime
             } else if (count === 2) {
                 label = qsTr("DOUBLE!")
-                tone = Theme.neonCyan
+                tone = Style.neonCyan
             }
 
             if (combo > 0) {
@@ -252,7 +252,7 @@ Item {
         }
 
         function onLevelUp(newLevel: int): void {
-            root.showCallout(qsTr("LEVEL %1!").arg(newLevel), Theme.neonYellow)
+            root.showCallout(qsTr("LEVEL %1!").arg(newLevel), Style.neonYellow)
         }
     }
 }

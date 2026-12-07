@@ -12,7 +12,7 @@ Item {
 
     signal clicked
 
-    readonly property var cells: Theme.previewCells(pieceType)
+    readonly property var cells: Style.previewCells(pieceType)
     property real pressShift: (mouseArea.pressed && root.interactive) ? 2 : 0
 
     Behavior on pressShift {
@@ -31,7 +31,7 @@ Item {
         y: 2
         width: parent.width - 2
         height: parent.height - 2
-        color: root.interactive ? Qt.alpha(Theme.neonCyan, 0.35) : Theme.deepShadow
+        color: root.interactive ? Qt.alpha(Style.neonCyan, 0.35) : Style.deepShadow
     }
 
     // Crisp pixel cartridge slot
@@ -40,9 +40,9 @@ Item {
         y: root.pressShift
         width: parent.width - 2
         height: parent.height - 2
-        color: Theme.panelBg
+        color: Style.panelBg
         border.width: 2
-        border.color: root.interactive ? Theme.neonCyan : Theme.panelBorder
+        border.color: root.interactive ? Style.neonCyan : Style.panelBorder
 
         Text {
             id: titleLabel
@@ -51,8 +51,8 @@ Item {
             anchors.topMargin: 4
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.title
-            color: root.interactive ? Theme.neonCyan : Theme.textMuted
-            font.family: Theme.fontPixel
+            color: root.interactive ? Style.neonCyan : Style.textMuted
+            font.family: Style.fontPixel
             font.pixelSize: 9
             font.bold: true
         }
@@ -64,9 +64,9 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             anchors.margins: 5
-            color: Theme.wellBg
+            color: Style.wellBg
             border.width: 1
-            border.color: Theme.panelBorder
+            border.color: Style.panelBorder
 
             Item {
                 id: gridContainer

@@ -18,8 +18,8 @@ Item {
     readonly property bool isSprint: engine.mode === Engine.Sprint40
     readonly property bool active: isPaused || isOver || isVictory
     readonly property color accentColor: isVictory
-        ? Theme.neonLime
-        : (isOver ? Theme.neonMagenta : Theme.neonCyan)
+        ? Style.neonLime
+        : (isOver ? Style.neonMagenta : Style.neonCyan)
 
     enabled: active
     visible: opacity > 0
@@ -60,7 +60,7 @@ Item {
         Rectangle {
             width: parent.width - 4
             height: parent.height - 4
-            color: Theme.panelBg
+            color: Style.panelBg
             border.width: 2
             border.color: root.accentColor
 
@@ -81,7 +81,7 @@ Item {
                         anchors.verticalCenterOffset: 2
                         text: modalHeading.text
                         font: modalHeading.font
-                        color: Theme.deepShadow
+                        color: Style.deepShadow
                     }
 
                     Text {
@@ -92,7 +92,7 @@ Item {
                             ? qsTr("STAGE CLEAR!")
                             : (root.isOver ? qsTr("ROUND OVER") : qsTr("PAUSED"))
                         color: root.accentColor
-                        font.family: Theme.fontDisplay
+                        font.family: Style.fontDisplay
                         font.pixelSize: 14
                     }
                 }
@@ -102,17 +102,17 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: badgeText.implicitWidth + 18
                     height: 24
-                    color: Theme.panelInset
+                    color: Style.panelInset
                     border.width: 2
-                    border.color: Theme.neonYellow
+                    border.color: Style.neonYellow
 
                     Text {
                         id: badgeText
 
                         anchors.centerIn: parent
                         text: root.isSprint ? qsTr("* NEW BEST TIME *") : qsTr("* NEW HI-SCORE *")
-                        color: Theme.neonYellow
-                        font.family: Theme.fontPixel
+                        color: Style.neonYellow
+                        font.family: Style.fontPixel
                         font.pixelSize: 10
                         font.bold: true
                     }
@@ -123,9 +123,9 @@ Item {
                     visible: root.isOver || root.isVictory
                     width: parent.width
                     height: 66
-                    color: Theme.wellBg
+                    color: Style.wellBg
                     border.width: 2
-                    border.color: Theme.panelBorder
+                    border.color: Style.panelBorder
 
                     Row {
                         anchors.centerIn: parent
@@ -134,23 +134,23 @@ Item {
                         StatReadout {
                             label: root.isSprint ? qsTr("TIME") : qsTr("SCORE")
                             value: root.isSprint
-                                ? Theme.formatTime(root.engine.elapsedMs)
+                                ? Style.formatTime(root.engine.elapsedMs)
                                 : String(root.engine.score)
-                            valueColor: Theme.neonYellow
+                            valueColor: Style.neonYellow
                             valueSize: 11
                         }
 
                         StatReadout {
                             label: qsTr("LINES")
                             value: String(root.engine.lines)
-                            valueColor: Theme.neonCyan
+                            valueColor: Style.neonCyan
                             valueSize: 11
                         }
 
                         StatReadout {
                             label: qsTr("LVL")
                             value: String(root.engine.level)
-                            valueColor: Theme.neonLime
+                            valueColor: Style.neonLime
                             valueSize: 11
                         }
                     }
@@ -160,9 +160,9 @@ Item {
                     width: parent.width
                     useDisplayFont: true
                     fontSize: 11
-                    accentColor: Theme.neonCyan
+                    accentColor: Style.neonCyan
                     fillColor: "#14274A"
-                    textColor: Theme.neonCyan
+                    textColor: Style.neonCyan
                     text: root.isPaused ? qsTr("RESUME") : qsTr("PLAY AGAIN")
                     onClicked: root.isPaused ? root.resumeRequested() : root.restartRequested()
                 }
@@ -170,16 +170,16 @@ Item {
                 ActionButton {
                     visible: root.isPaused
                     width: parent.width
-                    accentColor: Theme.neonYellow
-                    textColor: Theme.neonYellow
+                    accentColor: Style.neonYellow
+                    textColor: Style.neonYellow
                     text: qsTr("RESTART")
                     onClicked: root.restartRequested()
                 }
 
                 ActionButton {
                     width: parent.width
-                    accentColor: Theme.panelBorder
-                    textColor: Theme.textSecondary
+                    accentColor: Style.panelBorder
+                    textColor: Style.textSecondary
                     text: qsTr("MAIN MENU")
                     onClicked: root.menuRequested()
                 }

@@ -27,8 +27,11 @@ GameWindow {
         source: Qt.resolvedUrl("../assets/audio/" + clip + ".wav")
     }
 
+    width: 420
+    height: 740
     screenWidth: 420
     screenHeight: 740
+    storeWindowGeometry: false
     state: "menu"
     activeScene: menuScene
 

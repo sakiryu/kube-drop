@@ -8,9 +8,9 @@ Item {
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.bgTop }
-            GradientStop { position: 0.55; color: Theme.bgMid }
-            GradientStop { position: 1.0; color: Theme.bgBottom }
+            GradientStop { position: 0.0; color: Style.bgTop }
+            GradientStop { position: 0.55; color: Style.bgMid }
+            GradientStop { position: 1.0; color: Style.bgBottom }
         }
     }
 
@@ -22,7 +22,7 @@ Item {
         height: parent.height * 0.28
         gradient: Gradient {
             GradientStop { position: 0.0; color: "transparent" }
-            GradientStop { position: 1.0; color: Qt.alpha(Theme.neonMagenta, 0.14) }
+            GradientStop { position: 1.0; color: Qt.alpha(Style.neonMagenta, 0.14) }
         }
     }
 
@@ -40,7 +40,7 @@ Item {
 
             // Faint retro pixel grid
             ctx.globalAlpha = 0.42
-            ctx.fillStyle = String(Theme.gridGlow)
+            ctx.fillStyle = String(Style.gridGlow)
             const colStep = width / 13
             for (let c = 1; c <= 12; ++c) {
                 ctx.fillRect(Math.round(c * colStep), 0, 1, height)
@@ -52,14 +52,14 @@ Item {
 
             // Scattered 2x2 pixel stars
             const stars = [
-                { rx: 0.10, ry: 0.08, c: Theme.neonCyan },
-                { rx: 0.86, ry: 0.12, c: Theme.neonMagenta },
-                { rx: 0.22, ry: 0.26, c: Theme.neonYellow },
-                { rx: 0.78, ry: 0.30, c: Theme.neonCyan },
-                { rx: 0.07, ry: 0.52, c: Theme.neonViolet },
-                { rx: 0.92, ry: 0.58, c: Theme.neonLime },
-                { rx: 0.14, ry: 0.82, c: Theme.neonMagenta },
-                { rx: 0.88, ry: 0.86, c: Theme.neonCyan }
+                { rx: 0.10, ry: 0.08, c: Style.neonCyan },
+                { rx: 0.86, ry: 0.12, c: Style.neonMagenta },
+                { rx: 0.22, ry: 0.26, c: Style.neonYellow },
+                { rx: 0.78, ry: 0.30, c: Style.neonCyan },
+                { rx: 0.07, ry: 0.52, c: Style.neonViolet },
+                { rx: 0.92, ry: 0.58, c: Style.neonLime },
+                { rx: 0.14, ry: 0.82, c: Style.neonMagenta },
+                { rx: 0.88, ry: 0.86, c: Style.neonCyan }
             ]
             ctx.globalAlpha = 0.55
             for (let i = 0; i < stars.length; ++i) {

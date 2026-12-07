@@ -7,7 +7,7 @@ Item {
     property int pieceType: 0
     property bool isGhost: false
     property bool isClearing: false
-    property color blockColor: Theme.pieceColor(pieceType)
+    property color blockColor: Style.pieceColor(pieceType)
     property bool showEmptyDot: true
 
     readonly property bool isEmpty: blockColor.a === 0
@@ -19,7 +19,7 @@ Item {
         width: 2
         height: 2
         anchors.centerIn: parent
-        color: Theme.wellDot
+        color: Style.wellDot
         visible: root.showEmptyDot && root.isEmpty
     }
 
@@ -48,7 +48,7 @@ Item {
         visible: !root.isEmpty && !root.isGhost
         color: root.isClearing ? "#FFFFFF" : root.blockColor
         border.width: root.frameBorder
-        border.color: root.isClearing ? Theme.neonCyan : Theme.deepShadow
+        border.color: root.isClearing ? Style.neonCyan : Style.deepShadow
 
         Item {
             anchors.fill: parent

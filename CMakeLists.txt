@@ -89,13 +89,13 @@ target_link_libraries(KubeDropEngine PUBLIC
 kubedrop_enable_warnings(KubeDropEngine)
 
 # 3. Felgo application executable
-set_source_files_properties(qml/common/Theme.qml
+set_source_files_properties(qml/common/Style.qml
     PROPERTIES QT_QML_SINGLETON_TYPE TRUE
 )
 
 set(QML_FILES
     qml/Main.qml
-    qml/common/Theme.qml
+    qml/common/Style.qml
     qml/components/ActionButton.qml
     qml/components/ArcadeBackdrop.qml
     qml/components/BlockCell.qml

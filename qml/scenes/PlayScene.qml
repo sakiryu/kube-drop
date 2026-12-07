@@ -16,7 +16,7 @@ Scene {
     signal soundToggled
 
     readonly property bool isSprint: engine.mode === Engine.Sprint40
-    readonly property color modeAccent: isSprint ? Theme.neonLime : Theme.neonCyan
+    readonly property color modeAccent: isSprint ? Style.neonLime : Style.neonCyan
 
     width: 360
     height: 640
@@ -125,8 +125,8 @@ Scene {
             anchors.verticalCenter: parent.verticalCenter
             compact: true
             width: 56
-            accentColor: Theme.panelBorder
-            textColor: Theme.textSecondary
+            accentColor: Style.panelBorder
+            textColor: Style.textSecondary
             text: qsTr("MENU")
             onClicked: root.menuRequested()
         }
@@ -136,7 +136,7 @@ Scene {
             anchors.centerIn: parent
             width: modeRow.implicitWidth + 18
             height: 26
-            color: Theme.wellBg
+            color: Style.wellBg
             border.width: 2
             border.color: root.modeAccent
 
@@ -156,10 +156,10 @@ Scene {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.isSprint
-                        ? qsTr("40L %1").arg(Theme.formatTime(root.engine.elapsedMs))
+                        ? qsTr("40L %1").arg(Style.formatTime(root.engine.elapsedMs))
                         : qsTr("ENDLESS")
                     color: root.modeAccent
-                    font.family: Theme.fontPixel
+                    font.family: Style.fontPixel
                     font.pixelSize: 10
                     font.bold: true
                 }
@@ -174,8 +174,8 @@ Scene {
             ActionButton {
                 compact: true
                 width: 44
-                accentColor: root.soundEnabled ? Theme.neonCyan : Theme.panelBorder
-                textColor: root.soundEnabled ? Theme.neonCyan : Theme.textMuted
+                accentColor: root.soundEnabled ? Style.neonCyan : Style.panelBorder
+                textColor: root.soundEnabled ? Style.neonCyan : Style.textMuted
                 text: root.soundEnabled ? qsTr("SFX") : qsTr("OFF")
                 onClicked: root.soundToggled()
             }
@@ -183,8 +183,8 @@ Scene {
             ActionButton {
                 compact: true
                 width: 34
-                accentColor: Theme.neonYellow
-                textColor: Theme.neonYellow
+                accentColor: Style.neonYellow
+                textColor: Style.neonYellow
                 text: root.engine.state === Engine.Paused ? ">" : "||"
                 onClicked: root.engine.togglePause()
             }
@@ -223,9 +223,9 @@ Scene {
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
             height: 66
-            color: Theme.wellBg
+            color: Style.wellBg
             border.width: 2
-            border.color: Theme.panelBorder
+            border.color: Style.panelBorder
 
             Row {
                 anchors.fill: parent
@@ -236,7 +236,7 @@ Scene {
                     anchors.verticalCenter: parent.verticalCenter
                     label: qsTr("SCORE")
                     value: String(root.engine.score)
-                    valueColor: Theme.neonYellow
+                    valueColor: Style.neonYellow
                 }
 
                 StatReadout {
@@ -244,7 +244,7 @@ Scene {
                     anchors.verticalCenter: parent.verticalCenter
                     label: qsTr("LVL")
                     value: String(root.engine.level)
-                    valueColor: Theme.neonCyan
+                    valueColor: Style.neonCyan
                 }
 
                 StatReadout {
@@ -252,7 +252,7 @@ Scene {
                     anchors.verticalCenter: parent.verticalCenter
                     label: root.isSprint ? qsTr("LEFT") : qsTr("LINES")
                     value: String(root.isSprint ? root.engine.remainingLines : root.engine.lines)
-                    valueColor: root.isSprint ? Theme.neonLime : Theme.neonMagenta
+                    valueColor: root.isSprint ? Style.neonLime : Style.neonMagenta
                 }
             }
         }
@@ -287,9 +287,9 @@ Scene {
         anchors.horizontalCenter: parent.horizontalCenter
         width: boardView.frameWidth
         height: 44
-        color: Theme.panelBg
+        color: Style.panelBg
         border.width: 2
-        border.color: root.engine.pulseAvailable ? Theme.neonMagenta : Theme.panelBorder
+        border.color: root.engine.pulseAvailable ? Style.neonMagenta : Style.panelBorder
 
         // Left: 4 segmented neon energy bars
         Column {
@@ -300,8 +300,8 @@ Scene {
 
             Text {
                 text: qsTr("GRAVITY PULSE")
-                color: root.engine.pulseReady ? Theme.neonMagenta : Theme.textMuted
-                font.family: Theme.fontPixel
+                color: root.engine.pulseReady ? Style.neonMagenta : Style.textMuted
+                font.family: Style.fontPixel
                 font.pixelSize: 9
                 font.bold: true
             }
@@ -319,9 +319,9 @@ Scene {
 
                         width: 19
                         height: 9
-                        color: !lit ? Theme.wellBg : (root.engine.pulseReady ? Theme.neonMagenta : Theme.neonCyan)
+                        color: !lit ? Style.wellBg : (root.engine.pulseReady ? Style.neonMagenta : Style.neonCyan)
                         border.width: 1
-                        border.color: lit ? "#FFFFFF" : Theme.panelBorder
+                        border.color: lit ? "#FFFFFF" : Style.panelBorder
                     }
                 }
             }
@@ -335,9 +335,9 @@ Scene {
             compact: true
             width: 98
             active: root.engine.pulseAvailable
-            accentColor: Theme.neonMagenta
+            accentColor: Style.neonMagenta
             fillColor: "#3D0A33"
-            textColor: Theme.textPrimary
+            textColor: Style.textPrimary
             text: root.engine.pulseAvailable
                 ? (root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE!"))
                 : (root.engine.pulseReady
@@ -355,13 +355,14 @@ Scene {
         text: root.desktopHints
             ? qsTr("A/D MOVE · W/Z ROT · SPACE DROP · C HOLD · E PULSE")
             : qsTr("DRAG MOVE · TAP ROT · FLICK DN DROP · UP PULSE")
-        color: Theme.textMuted
-        font.family: Theme.fontPixel
+        color: Style.textMuted
+        font.family: Style.fontPixel
         font.pixelSize: 8
     }
 
     // Modal overlay for Paused / Over / Victory
     StatusOverlay {
+        z: 100
         anchors.fill: root.gameWindowAnchorItem
         engine: root.engine
         newRecord: root.newRecord

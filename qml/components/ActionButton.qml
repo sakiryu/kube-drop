@@ -5,9 +5,9 @@ Item {
     id: root
 
     property string text: ""
-    property color accentColor: Theme.neonCyan
-    property color fillColor: Theme.panelBg
-    property color textColor: Theme.textPrimary
+    property color accentColor: Style.neonCyan
+    property color fillColor: Style.panelBg
+    property color textColor: Style.textPrimary
     property bool compact: false
     property bool active: true
     property bool useDisplayFont: false
@@ -34,7 +34,7 @@ Item {
         y: root.shadowOffset
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
-        color: root.active ? Qt.alpha(root.accentColor, 0.45) : Theme.deepShadow
+        color: root.active ? Qt.alpha(root.accentColor, 0.45) : Style.deepShadow
     }
 
     // Sharp pixel-beveled arcade button cap
@@ -43,9 +43,9 @@ Item {
         y: root.pressShift
         width: parent.width - root.shadowOffset
         height: parent.height - root.shadowOffset
-        color: root.active ? root.fillColor : Theme.panelInset
+        color: root.active ? root.fillColor : Style.panelInset
         border.width: 2
-        border.color: root.active ? root.accentColor : Theme.panelBorder
+        border.color: root.active ? root.accentColor : Style.panelBorder
 
         // Top crisp pixel highlight strip
         Rectangle {
@@ -72,8 +72,8 @@ Item {
         Text {
             anchors.centerIn: parent
             text: root.text
-            color: root.active ? root.textColor : Theme.textMuted
-            font.family: root.useDisplayFont ? Theme.fontDisplay : Theme.fontPixel
+            color: root.active ? root.textColor : Style.textMuted
+            font.family: root.useDisplayFont ? Style.fontDisplay : Style.fontPixel
             font.pixelSize: root.fontSize
             font.bold: !root.useDisplayFont
         }

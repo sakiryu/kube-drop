@@ -7,7 +7,7 @@ Column {
     property string label: ""
     property string value: ""
     property string caption: ""
-    property color valueColor: Theme.neonYellow
+    property color valueColor: Style.neonYellow
     property int labelSize: 9
     property int valueSize: 10
 
@@ -16,8 +16,8 @@ Column {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.label
-        color: Theme.textMuted
-        font.family: Theme.fontPixel
+        color: Style.textMuted
+        font.family: Style.fontPixel
         font.pixelSize: root.labelSize
     }
 
@@ -25,7 +25,7 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.value
         color: root.valueColor
-        font.family: Theme.fontDisplay
+        font.family: Style.fontDisplay
         font.pixelSize: root.valueSize
     }
 
@@ -33,8 +33,8 @@ Column {
         visible: root.caption.length > 0
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.caption
-        color: Theme.textMuted
-        font.family: Theme.fontPixel
+        color: Style.textMuted
+        font.family: Style.fontPixel
         font.pixelSize: 9
     }
 }
