@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- Engine.cpp -->
+  <meta name="description" content="Single QML-exposed controller driving the KubeDrop simulation loop.">
+  <title>List of All Members for Engine | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>Engine</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar"><div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">List of All Members for Engine</h1>
+<p>This is the complete list of members for <a href="kubedrop-engine.html">KubeDrop::Engine</a>, including inherited members.</p>
+<div class="table"><table class="propsummary" translate="no">
+<tr><td class="topAlign"><ul>
+<li class="fn" translate="no">struct <span class="name"><b><a href="kubedrop-engine-config.html" translate="no">Config</a></b></span></li>
+<li class="fn" translate="no">enum class <span class="name"><b><a href="kubedrop-engine.html#Mode-enum" translate="no">Mode</a></b></span></li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#PieceGenerator-typedef" translate="no">PieceGenerator</a></b></span></li>
+<li class="fn" translate="no">enum class <span class="name"><b><a href="kubedrop-engine.html#State-enum" translate="no">State</a></b></span></li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#boardModel-prop" translate="no">boardModel</a></b></span>() const : KubeDrop::BoardModel *</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#canHold-prop" translate="no">canHold</a></b></span>() const : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#canHold-prop" translate="no">canHoldChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#columns-prop" translate="no">columns</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#elapsedMs-prop" translate="no">elapsedMs</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#elapsedMs-prop" translate="no">elapsedMsChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#ended" translate="no">ended</a></b></span>(int, int)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#hardDrop" translate="no">hardDrop</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#hold" translate="no">hold</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#holdPiece-prop" translate="no">holdPiece</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#holdPiece-prop" translate="no">holdPieceChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#level-prop" translate="no">level</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#level-prop" translate="no">levelChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#levelUp" translate="no">levelUp</a></b></span>(int)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#lines-prop" translate="no">lines</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#lines-prop" translate="no">linesChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#linesCleared" translate="no">linesCleared</a></b></span>(int, int, bool)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#mode-prop" translate="no">mode</a></b></span>() const : KubeDrop::Engine::Mode</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#mode-prop" translate="no">modeChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#moveLeft" translate="no">moveLeft</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#moveRight" translate="no">moveRight</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#nextPiece-prop" translate="no">nextPiece</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#nextPiece-prop" translate="no">nextPieceChanged</a></b></span>()</li>
+</ul></td><td class="topAlign"><ul>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pieceLocked" translate="no">pieceLocked</a></b></span>(int, bool)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pieceMoved" translate="no">pieceMoved</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pieceRotated" translate="no">pieceRotated</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseAvailable-prop" translate="no">pulseAvailable</a></b></span>() const : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseCharge-prop" translate="no">pulseCharge</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseReady</a></b></span>() const : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseTarget-prop" translate="no">pulseTarget</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#pulseTriggered" translate="no">pulseTriggered</a></b></span>(int)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#restart" translate="no">restart</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#rotateClockwise" translate="no">rotateClockwise</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#rotateCounterClockwise" translate="no">rotateCounterClockwise</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#rows-prop" translate="no">rows</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#score-prop" translate="no">score</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#score-prop" translate="no">scoreChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#setPaused" translate="no">setPaused</a></b></span>(bool)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#setPieceGenerator" translate="no">setPieceGenerator</a></b></span>(KubeDrop::Engine::PieceGenerator)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#setSeed" translate="no">setSeed</a></b></span>(uint32_t)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#softDrop" translate="no">softDrop</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#sprintTargetLines-prop" translate="no">sprintTargetLines</a></b></span>() const : int</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#start" translate="no">start</a></b></span>(KubeDrop::Engine::Mode)</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#state-prop" translate="no">state</a></b></span>() const : KubeDrop::Engine::State</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#state-prop" translate="no">stateChanged</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#stop" translate="no">stop</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#togglePause" translate="no">togglePause</a></b></span>()</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#triggerPulse" translate="no">triggerPulse</a></b></span>() : bool</li>
+<li class="fn" translate="no"><span class="name"><b><a href="kubedrop-engine.html#won" translate="no">won</a></b></span>(int)</li>
+</ul>
+</td></tr>
+</table></div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- Board.cpp -->
+  <meta name="description" content="Pure C++20 10x20 grid storing locked blocks and enforcing placement rules.">
+  <title>Board Class | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>Board</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#public-functions">Public Functions</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">Board Class</h1>
+<span class="small-subtitle" translate="no">class <a href="kubedrop-module.html" translate="no">KubeDrop</a>::Board</span>
+<!-- $$$Board-brief -->
+<p>Pure C++20 10x20 grid storing locked blocks and enforcing placement rules. <a href="#details">More...</a></p>
+<!-- @@@Board -->
+<div class="table"><table class="alignedsummary requisites" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> Header:</td><td class="memItemRight bottomAlign"> <code translate="no">#include &lt;Board.h&gt;</code></td></tr>
+</table></div>
+<ul>
+<li><a href="kubedrop-board-members.html">List of all members, including inherited members</a></li>
+</ul>
+<h2 id="public-functions">Public Functions</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#applyGravityCascade" translate="no">applyGravityCascade</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#canCascade" translate="no">canCascade</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#canPlace" translate="no">canPlace</a></b>(const KubeDrop::PieceState &amp;<i>piece</i>) const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> KubeDrop::PieceType </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#cellAt" translate="no">cellAt</a></b>(int <i>col</i>, int <i>row</i>) const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> std::span&lt;const KubeDrop::PieceType, CellCount&gt; </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#cells" translate="no">cells</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#clear" translate="no">clear</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#clearRows" translate="no">clearRows</a></b>(const std::vector&lt;int&gt; &amp;<i>rows</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> std::vector&lt;int&gt; </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#fullRows" translate="no">fullRows</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#ghostY" translate="no">ghostY</a></b>(const KubeDrop::PieceState &amp;<i>piece</i>) const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#isRowFull" translate="no">isRowFull</a></b>(int <i>row</i>) const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#lockPiece" translate="no">lockPiece</a></b>(const KubeDrop::PieceState &amp;<i>piece</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-board.html#setCell" translate="no">setCell</a></b>(int <i>col</i>, int <i>row</i>, KubeDrop::PieceType <i>type</i>)</td></tr>
+</table></div>
+<!-- $$$Board-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>Board has no Qt dependencies so collision checks, locking, ghost projection, and line-clearing rules stay deterministic and easy to unit-test.</p>
+</div>
+<!-- @@@Board -->
+<div class="func">
+<h2>Member Function Documentation</h2>
+<!-- $$$applyGravityCascade[overload1]$$$applyGravityCascade -->
+<h3 class="fn" translate="no" id="applyGravityCascade"><span class="type">int</span> Board::<span class="name">applyGravityCascade</span>()</h3>
+<p>Collapses every locked block straight down within its column to fill all gaps below it. Returns the number of blocks that moved downward.</p>
+<!-- @@@applyGravityCascade -->
+<!-- $$$canCascade[overload1]$$$canCascade -->
+<h3 class="fn" translate="no" id="canCascade"><span class="type">bool</span> Board::<span class="name">canCascade</span>() const</h3>
+<p>Returns <code translate="no">true</code> if at least one locked block sits above an empty cell in its column and can fall when Gravity Pulse is triggered.</p>
+<!-- @@@canCascade -->
+<!-- $$$canPlace[overload1]$$$canPlaceconstKubeDrop::PieceState& -->
+<h3 class="fn" translate="no" id="canPlace"><span class="type">bool</span> Board::<span class="name">canPlace</span>(const <span class="type">KubeDrop::PieceState</span> &amp;<i>piece</i>) const</h3>
+<p>Returns <code translate="no">true</code> if <i translate="no">piece</i> fits without leaving the left/right/bottom walls or colliding with locked blocks. Cells above row 0 are permitted during spawn and rotation.</p>
+<!-- @@@canPlace -->
+<!-- $$$cellAt[overload1]$$$cellAtintint -->
+<h3 class="fn" translate="no" id="cellAt"><span class="type">KubeDrop::PieceType</span> Board::<span class="name">cellAt</span>(<span class="type">int</span> <i>col</i>, <span class="type">int</span> <i>row</i>) const</h3>
+<p>Returns the piece type stored at (<i translate="no">col</i>, <i translate="no">row</i>), or PieceType::None if out of bounds.</p>
+<!-- @@@cellAt -->
+<!-- $$$cells[overload1]$$$cells -->
+<h3 class="fn" translate="no" id="cells"><code class="details extra" translate="no">[noexcept]</code> <span class="type">std::span</span>&lt;const <span class="type">KubeDrop::PieceType</span>, <span class="type">CellCount</span>&gt; Board::<span class="name">cells</span>() const</h3>
+<p>Returns a read-only row-major view of all 200 board cells.</p>
+<!-- @@@cells -->
+<!-- $$$clear[overload1]$$$clear -->
+<h3 class="fn" translate="no" id="clear"><span class="type">void</span> Board::<span class="name">clear</span>()</h3>
+<p>Resets every cell on the board to PieceType::None.</p>
+<!-- @@@clear -->
+<!-- $$$clearRows[overload1]$$$clearRowsconststd::vector<int>& -->
+<h3 class="fn" translate="no" id="clearRows"><span class="type">int</span> Board::<span class="name">clearRows</span>(const <span class="type">std::vector</span>&lt;<span class="type">int</span>&gt; &amp;<i>rows</i>)</h3>
+<p>Clears the unique valid indices listed in <i translate="no">rows</i>, shifts upper rows downward, and returns the number of cleared rows.</p>
+<!-- @@@clearRows -->
+<!-- $$$fullRows[overload1]$$$fullRows -->
+<h3 class="fn" translate="no" id="fullRows"><span class="type">std::vector</span>&lt;<span class="type">int</span>&gt; Board::<span class="name">fullRows</span>() const</h3>
+<p>Returns a sorted list (top to bottom) of all completely filled row indices.</p>
+<!-- @@@fullRows -->
+<!-- $$$ghostY[overload1]$$$ghostYconstKubeDrop::PieceState& -->
+<h3 class="fn" translate="no" id="ghostY"><span class="type">int</span> Board::<span class="name">ghostY</span>(const <span class="type">KubeDrop::PieceState</span> &amp;<i>piece</i>) const</h3>
+<p>Returns the lowest valid row coordinate where <i translate="no">piece</i> can drop vertically.</p>
+<!-- @@@ghostY -->
+<!-- $$$isRowFull[overload1]$$$isRowFullint -->
+<h3 class="fn" translate="no" id="isRowFull"><span class="type">bool</span> Board::<span class="name">isRowFull</span>(<span class="type">int</span> <i>row</i>) const</h3>
+<p>Returns <code translate="no">true</code> if every column in <i translate="no">row</i> contains a locked block.</p>
+<!-- @@@isRowFull -->
+<!-- $$$lockPiece[overload1]$$$lockPiececonstKubeDrop::PieceState& -->
+<h3 class="fn" translate="no" id="lockPiece"><span class="type">bool</span> Board::<span class="name">lockPiece</span>(const <span class="type">KubeDrop::PieceState</span> &amp;<i>piece</i>)</h3>
+<p>Locks <i translate="no">piece</i> into the board. Returns <code translate="no">true</code> if all cells landed within the visible grid, or <code translate="no">false</code> if <i translate="no">piece</i> is empty or any cell locked above row 0.</p>
+<!-- @@@lockPiece -->
+<!-- $$$setCell[overload1]$$$setCellintintKubeDrop::PieceType -->
+<h3 class="fn" translate="no" id="setCell"><span class="type">void</span> Board::<span class="name">setCell</span>(<span class="type">int</span> <i>col</i>, <span class="type">int</span> <i>row</i>, <span class="type">KubeDrop::PieceType</span> <i>type</i>)</h3>
+<p>Writes <i translate="no">type</i> into (<i translate="no">col</i>, <i translate="no">row</i>) when the coordinates are within bounds.</p>
+<!-- @@@setCell -->
+</div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

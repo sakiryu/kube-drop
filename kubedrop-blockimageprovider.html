@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- BlockImageProvider.cpp -->
+  <meta name="description" content="Procedural QQuickImageProvider generating block and backdrop tile sprites.">
+  <title>BlockImageProvider Class | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>BlockImageProvider</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#reimplemented-public-functions">Reimplemented Public Functions</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">BlockImageProvider Class</h1>
+<span class="small-subtitle" translate="no">class <a href="kubedrop-module.html" translate="no">KubeDrop</a>::BlockImageProvider</span>
+<!-- $$$BlockImageProvider-brief -->
+<p>Procedural QQuickImageProvider generating block and backdrop tile sprites. <a href="#details">More...</a></p>
+<!-- @@@BlockImageProvider -->
+<div class="table"><table class="alignedsummary requisites" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> Header:</td><td class="memItemRight bottomAlign"> <code translate="no">#include &lt;BlockImageProvider.h&gt;</code></td></tr>
+</table></div>
+<ul>
+<li><a href="kubedrop-blockimageprovider-members.html">List of all members, including inherited members</a></li>
+</ul>
+<h2 id="reimplemented-public-functions">Reimplemented Public Functions</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> virtual QImage </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-blockimageprovider.html#requestImage" translate="no">requestImage</a></b>(const QString &amp;<i>id</i>, QSize *<i>size</i>, const QSize &amp;<i>requestedSize</i>) override</td></tr>
+</table></div>
+<!-- $$$BlockImageProvider-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>Renders each board cell as a single <code translate="no">Image</code> node backed by Qt Quick's pixmap cache and texture atlas, and supplies repeatable 1x backdrop tiles for GPU-tiled backgrounds. Requests use:</p>
+<ul>
+<li><code translate="no">image://blocks/clear</code> for flashing line-clear cells,</li>
+<li><code translate="no">image://blocks/&lt;pieceType&gt;/&lt;variant&gt;</code> where <code translate="no">pieceType</code> is <code translate="no">1..7</code> and <code translate="no">variant</code> is <code translate="no">solid</code> or <code translate="no">ghost</code>,</li>
+<li><code translate="no">image://blocks/dot</code> for the 1x empty-cell CRT pip tile (default 21x21),</li>
+<li><code translate="no">image://blocks/scanline</code> for the 1x CRT scanline tile (default 4x4).</li>
+</ul>
+</div>
+<!-- @@@BlockImageProvider -->
+<div class="func">
+<h2>Member Function Documentation</h2>
+<!-- $$$requestImage[overload1]$$$requestImageconstQString&QSize*constQSize& -->
+<h3 class="fn" translate="no" id="requestImage"><code class="details extra" translate="no">[override virtual]</code> <span class="type">QImage</span> BlockImageProvider::<span class="name">requestImage</span>(const <span class="type">QString</span> &amp;<i>id</i>, <span class="type">QSize</span> *<i>size</i>, const <span class="type">QSize</span> &amp;<i>requestedSize</i>)</h3>
+<p>Renders a single procedural sprite tile for <i translate="no">id</i> at <i translate="no">requestedSize</i> (defaulting to 42x42 for 2x block cells, 21x21 for <code translate="no">dot</code>, and 4x4 for <code translate="no">scanline</code>) and writes the resulting pixel dimensions to <i translate="no">size</i>.</p>
+<!-- @@@requestImage -->
+</div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

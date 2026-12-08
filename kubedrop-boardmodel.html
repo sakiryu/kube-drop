@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- BoardModel.cpp -->
+  <meta name="description" content="Thin QAbstractListModel exposing the 10x20 board grid to QML.">
+  <title>BoardModel Class | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>BoardModel</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#public-types">Public Types</a></li>
+<li class="level1"><a href="#public-functions">Public Functions</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">BoardModel Class</h1>
+<span class="small-subtitle" translate="no">class <a href="kubedrop-module.html" translate="no">KubeDrop</a>::BoardModel</span>
+<!-- $$$BoardModel-brief -->
+<p>Thin QAbstractListModel exposing the 10x20 board grid to QML. <a href="#details">More...</a></p>
+<!-- @@@BoardModel -->
+<div class="table"><table class="alignedsummary requisites" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> Header:</td><td class="memItemRight bottomAlign"> <code translate="no">#include &lt;BoardModel.h&gt;</code></td></tr>
+</table></div>
+<ul>
+<li><a href="kubedrop-boardmodel-members.html">List of all members, including inherited members</a></li>
+</ul>
+<h2 id="public-types">Public Types</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> enum </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-boardmodel.html#Role-enum" translate="no">Role</a></b> { PieceTypeRole, IsGhostRole, IsClearingRole }</td></tr>
+</table></div>
+<h2 id="public-functions">Public Functions</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-boardmodel.html#sync" translate="no">sync</a></b>(const KubeDrop::Board &amp;<i>board</i>, const KubeDrop::PieceState &amp;<i>activePiece</i>, const std::vector&lt;int&gt; &amp;<i>clearingRows</i>)</td></tr>
+</table></div>
+<!-- $$$BoardModel-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>Each row represents one board cell in row-major order. Calling <a href="kubedrop-boardmodel.html#sync" translate="no">sync</a>() composes locked blocks, the projected ghost piece, the active piece, and any rows currently clearing, emitting dataChanged() with exact role filters only for modified cell ranges.</p>
+</div>
+<!-- @@@BoardModel -->
+<div class="types">
+<h2>Member Type Documentation</h2>
+<!-- $$$Role$$$PieceTypeRole$$$IsGhostRole$$$IsClearingRole -->
+<h3 class="fn" translate="no" id="Role-enum">enum BoardModel::<span class="name">Role</span></h3>
+<p>Item data roles exposed to QML delegates via roleNames().</p>
+<div class="table"><table class="valuelist"><tr valign="top" class="odd"><th class="tblConst">Constant</th><th class="tblval">Value</th><th class="tbldscr">Description</th></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::BoardModel::PieceTypeRole</code></td><td class="topAlign tblval"><code translate="no">Qt::UserRole + 1</code></td><td class="topAlign">Numeric piece identifier (<code translate="no">0</code> for empty, <code translate="no">1..7</code> for tetrominoes), exposed as <code translate="no">pieceType</code>.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::BoardModel::IsGhostRole</code></td><td class="topAlign tblval"><code translate="no">258</code></td><td class="topAlign"><code translate="no">true</code> when the cell belongs to the projected landing ghost, exposed as <code translate="no">isGhost</code>.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::BoardModel::IsClearingRole</code></td><td class="topAlign tblval"><code translate="no">259</code></td><td class="topAlign"><code translate="no">true</code> while the cell's row is flashing during a line clear, exposed as <code translate="no">isClearing</code>.</td></tr>
+</table></div>
+<!-- @@@Role -->
+</div>
+<div class="func">
+<h2>Member Function Documentation</h2>
+<!-- $$$sync[overload1]$$$syncconstKubeDrop::Board&constKubeDrop::PieceState&conststd::vector<int>& -->
+<h3 class="fn" translate="no" id="sync"><span class="type">void</span> BoardModel::<span class="name">sync</span>(const <span class="type"><a href="kubedrop-board.html" translate="no">KubeDrop::Board</a></span> &amp;<i>board</i>, const <span class="type">KubeDrop::PieceState</span> &amp;<i>activePiece</i>, const <span class="type">std::vector</span>&lt;<span class="type">int</span>&gt; &amp;<i>clearingRows</i>)</h3>
+<p>Recomputes the visible grid from <i translate="no">board</i>, <i translate="no">activePiece</i> (skipped when PieceType::None), and <i translate="no">clearingRows</i>, emitting dataChanged() only for contiguous ranges and roles that changed.</p>
+<!-- @@@sync -->
+</div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

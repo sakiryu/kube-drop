@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- Engine.cpp -->
+  <meta name="description" content="Timing and progression parameters injected into KubeDrop::Engine.">
+  <title>Config Struct | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>Config</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#public-variables">Public Variables</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">Config Struct</h1>
+<span class="small-subtitle" translate="no">struct <a href="kubedrop-module.html" translate="no">KubeDrop</a>::<a href="kubedrop-engine.html" translate="no">Engine</a>::Config</span>
+<!-- $$$Config-brief -->
+<p>Timing and progression parameters injected into <a href="kubedrop-engine.html" translate="no">KubeDrop::Engine</a>. <a href="#details">More...</a></p>
+<!-- @@@Config -->
+<ul>
+<li><a href="kubedrop-engine-config-members.html">List of all members, including inherited members</a></li>
+</ul>
+<h2 id="public-variables">Public Variables</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html#lineClearDelayMs-var" translate="no">lineClearDelayMs</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html#linesPerLevel-var" translate="no">linesPerLevel</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html#lockDelayMs-var" translate="no">lockDelayMs</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html#pulseChargeTarget-var" translate="no">pulseChargeTarget</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html#sprintTargetLines-var" translate="no">sprintTargetLines</a></b></td></tr>
+</table></div>
+<!-- $$$Config-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>Default values match standard KubeDrop rules; unit tests override fields such as <code translate="no">lockDelayMs</code>, <code translate="no">lineClearDelayMs</code>, or <code translate="no">sprintTargetLines</code> for fast, deterministic runs. Out-of-range values are clamped automatically on construction.</p>
+</div>
+<!-- @@@Config -->
+<div class="vars">
+<h2>Member Variable Documentation</h2>
+<!-- $$$lineClearDelayMs -->
+<h3 class="fn" translate="no" id="lineClearDelayMs-var"><span class="type">int</span> Config::<span class="name">lineClearDelayMs</span></h3>
+<p>Flash delay in milliseconds before completed rows collapse (default 220).</p>
+<!-- @@@lineClearDelayMs -->
+<!-- $$$linesPerLevel -->
+<h3 class="fn" translate="no" id="linesPerLevel-var"><span class="type">int</span> Config::<span class="name">linesPerLevel</span></h3>
+<p>Number of cleared lines per speed level increase (default 10).</p>
+<!-- @@@linesPerLevel -->
+<!-- $$$lockDelayMs -->
+<h3 class="fn" translate="no" id="lockDelayMs-var"><span class="type">int</span> Config::<span class="name">lockDelayMs</span></h3>
+<p>Duration in milliseconds a grounded piece waits before locking (default 400).</p>
+<!-- @@@lockDelayMs -->
+<!-- $$$pulseChargeTarget -->
+<h3 class="fn" translate="no" id="pulseChargeTarget-var"><span class="type">int</span> Config::<span class="name">pulseChargeTarget</span></h3>
+<p>Number of cleared lines required to charge Gravity Pulse (default 4).</p>
+<!-- @@@pulseChargeTarget -->
+<!-- $$$sprintTargetLines -->
+<h3 class="fn" translate="no" id="sprintTargetLines-var"><span class="type">int</span> Config::<span class="name">sprintTargetLines</span></h3>
+<p>Number of cleared lines required to win Sprint40 mode (default 40).</p>
+<!-- @@@sprintTargetLines -->
+</div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

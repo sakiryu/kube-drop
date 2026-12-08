@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- kubedrop.qdoc -->
+  <meta name="description" content="Walkthrough for building KubeDrop with a plain C++20 core, a Qt 6 QML bridge, procedural sprites, and a Felgo 4 UI.">
+  <title>How to Build KubeDrop with C++20, Qt 6, and Felgo 4 | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li>How to Build KubeDrop with C++20, Qt 6, and Felgo 4</li>
+  </ul>
+</div>
+<main class="context">
+<h1 class="title">How to Build KubeDrop with C++20, Qt 6, and Felgo 4</h1>
+<!-- $$$index.html-description -->
+<div class="descr" id="details">
+<div class="toc"><p><b>Tutorial Contents</b></p>
+<ul>
+<li><a href="index.html#what-you-will-build">What You Will Build</a></li>
+<li><a href="index.html#architecture-overview">Architecture Overview</a></li>
+<li><a href="index.html#step-1-project-skeleton-with-felgo-4-4-and-cmake">Step 1: Project Skeleton with Felgo 4.4 and CMake</a></li>
+<li><a href="index.html#step-2-pure-c-20-rules-core">Step 2: Pure C++20 Rules Core</a></li>
+<li><a href="index.html#step-3-qt-6-and-qml-bridge">Step 3: Qt 6 and QML Bridge</a></li>
+<li><a href="index.html#step-4-procedural-sprites-and-zero-canvas-playfield">Step 4: Procedural Sprites and Zero-Canvas Playfield</a></li>
+<li><a href="index.html#step-5-scenes-input-storage-and-audio">Step 5: Scenes, Input, Storage, and Audio</a></li>
+<li><a href="index.html#step-6-hot-reload-automated-c-and-qml-testing-and-publishing">Step 6: Hot Reload, Automated C++ and QML Testing, and Publishing</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ API Reference</a></li>
+</ul>
+</div><p>Most beginner Felgo examples put the game loop straight into QML and JavaScript. That works well for small prototypes, but once you add Super Rotation System (SRS) wall kicks, capped lock delay, and column gravity cascades, debugging state inside QML bindings gets tedious fast, so I decided to split <b>KubeDrop</b> into three targets so each layer can be tested on its own:</p>
+<ul>
+<li><code translate="no">KubeDropCore</code> holds the plain C++20 rules (collision, SRS wall kicks, line clears, and gravity cascades) with no Qt headers. Its tests compile and run in milliseconds.</li>
+<li><code translate="no">KubeDropEngine</code> exposes that core to QML via <code translate="no">QAbstractListModel</code> and <code translate="no">QML_ELEMENT</code>. QML never touches raw grid arrays or simulation timers directly.</li>
+<li><code translate="no">appKubeDrop</code> (<code translate="no">KubeDropUI</code>) handles the Felgo 4 interface, procedural sprites, keyboard and touch input, local high-score storage, WAV sound effects, and Hot Reload.</li>
+</ul>
+<h2 id="what-you-will-build">What You Will Build</h2>
+<p>KubeDrop ships with two modes, <b>Endless</b> (rising gravity speed with combo scoring) and <b>Sprint 40L</b> (clear 40 lines as fast as possible), built on a 7-bag randomizer, SRS wall kicks, ghost outlines, and Hold/Next slots. To push it past a standard falling-block clone, clearing 4 lines charges <b>Gravity Pulse</b>. Firing Pulse drops every floating locked block straight down through any gaps underneath. That clears overhangs and can set off multi-row cascades.</p>
+<div class="table"><table class="generic">
+ <thead><tr class="qt-style"><th >Title Screen (<code translate="no">MenuScene</code>)</th><th >Active Play (<code translate="no">PlayScene</code>)</th></tr></thead>
+<tr valign="top" class="odd"><td ><img src="images/menu-screen.png" alt="KubeDrop title screen with mode selector and saved records" /></td><td ><img src="images/gameplay-screen.png" alt="KubeDrop Endless playfield with active piece, ghost preview, Hold, and Next" /></td></tr>
+<thead><tr class="qt-style"><th >Gravity Pulse Ready (4/4 Charge)</th><th >Pause Overlay</th></tr></thead>
+<tr valign="top" class="even"><td ><img src="images/pulse-ready.png" alt="KubeDrop playfield with Gravity Pulse fully charged and Level 2 callout" /></td><td ><img src="images/pause-overlay.png" alt="KubeDrop modal pause overlay over dimmed playfield" /></td></tr>
+</table></div>
+<h2 id="architecture-overview">Architecture Overview</h2>
+<p class="centerAlign"><img src="images/architecture.png" alt="KubeDrop three-layer architecture diagram" /></p><p>The repository is structured as shown below. Every code snippet in this guide was pulled from the compiling source files.</p>
+<pre class="cpp" translate="no">KubeDrop<span class="operator">/</span>
+  CMakeLists<span class="operator">.</span>txt
+  assets<span class="operator">/</span>
+    audio<span class="operator">/</span>        <span class="preprocessor"># 7 synthesized 44.1 kHz mono WAV cues</span>
+    fonts<span class="operator">/</span>        <span class="preprocessor"># SIL OFL pixel fonts (Press Start 2P, Silkscreen)</span>
+    icons<span class="operator">/</span>        <span class="preprocessor"># app_icon.png (plus win/app_icon.{ico,rc} on Windows)</span>
+  src<span class="operator">/</span>
+    core<span class="operator">/</span>         <span class="preprocessor"># Tetromino.h, Board.h, Board.cpp (pure C++20)</span>
+    model<span class="operator">/</span>        <span class="preprocessor"># BoardModel.h, BoardModel.cpp (QAbstractListModel)</span>
+    engine<span class="operator">/</span>       <span class="preprocessor"># Engine.h, Engine.cpp (QML_ELEMENT controller)</span>
+    ui<span class="operator">/</span>           <span class="preprocessor"># BlockImageProvider.h, BlockImageProvider.cpp</span>
+    main<span class="operator">.</span>cpp
+  qml<span class="operator">/</span>
+    Main<span class="operator">.</span>qml
+    common<span class="operator">/</span>       <span class="preprocessor"># Style.qml (singleton design tokens)</span>
+    scenes<span class="operator">/</span>       <span class="preprocessor"># MenuScene.qml, PlayScene.qml</span>
+    components<span class="operator">/</span>   <span class="preprocessor"># 9 UI and input components</span>
+  tests<span class="operator">/</span>
+    TestHelpers<span class="operator">.</span>h
+    TestCore<span class="operator">.</span>cpp
+    TestEngine<span class="operator">.</span>cpp
+    TestQml<span class="operator">.</span>cpp
+    qml<span class="operator">/</span>          <span class="preprocessor"># 4 QtQuickTest suites + minimal Felgo Scene mock</span></pre>
+<h2 id="step-1-project-skeleton-with-felgo-4-4-and-cmake">Step 1: Project Skeleton with Felgo 4.4 and CMake</h2>
+<p>Built and tested with Felgo 4.4.0 (Qt 6.8.3), CMake 3.22+, Ninja, and a C++20 compiler (MinGW GCC 13, MSVC 2022, or Clang).</p>
+<p>In the root <code translate="no">CMakeLists.txt</code>, guard default <code translate="no">PRODUCT_*</code> values with <code translate="no">if(NOT PRODUCT_*)</code> so release overrides like <code translate="no">-DPRODUCT_STAGE=publish</code> aren't clobbered. Declare <code translate="no">KubeDropCore</code> and the shared static <code translate="no">KubeDropEngine</code> QML module before <code translate="no">appKubeDrop</code>:</p>
+<pre class="cpp" translate="no"># 1. Pure C++ core library (zero Qt dependencies)
+add_library(KubeDropCore STATIC
+    src/core/Tetromino.h
+    src/core/Board.h
+    src/core/Board.cpp
+)
+target_include_directories(KubeDropCore PUBLIC src/core)
+kubedrop_configure_target(KubeDropCore)
+
+# 2. Qt/QML engine module (compiled once, shared by app and tests)
+qt_add_qml_module(KubeDropEngine
+    STATIC
+    URI KubeDrop
+    VERSION 1.0
+    OUTPUT_DIRECTORY &quot;${CMAKE_CURRENT_BINARY_DIR}/KubeDrop&quot;
+    SOURCES
+        src/model/BoardModel.h
+        src/model/BoardModel.cpp
+        src/engine/Engine.h
+        src/engine/Engine.cpp
+)
+target_include_directories(KubeDropEngine PUBLIC
+    src/model
+    src/engine
+)
+target_link_libraries(KubeDropEngine PUBLIC
+    KubeDropCore
+    Qt6::Core
+    Qt6::Qml
+)
+kubedrop_configure_target(KubeDropEngine)</pre>
+<p>Every target that imports <code translate="no">KubeDrop</code> (<code translate="no">appKubeDrop</code>, <code translate="no">TestEngine</code>, and <code translate="no">TestQml</code>) links both <code translate="no">KubeDropEngine</code> and <code translate="no">KubeDropEngineplugin</code> so Qt's static module initializer registers <code translate="no">import KubeDrop</code> automatically.</p>
+<p>Standard <code translate="no">appKubeDrop</code> builds register <code translate="no">QML_FILES</code> and <code translate="no">ASSET_FILES</code> through <code translate="no">qt_add_qml_module()</code>, but <code translate="no">KUBEDROP_ENABLE_HOT_RELOAD=ON</code> ran into a QRC shadowing snag. When <code translate="no">QML_FILES</code> and <code translate="no">qmlcachegen</code> output are compiled into QRC, Qt resolves QRC resources ahead of edited files on disk. Hot Reload builds embed only <code translate="no">ASSET_FILES</code> and a generated <code translate="no">KubeDropUI/qmldir</code> manifest so <code translate="no">import KubeDropUI</code> still resolves while Felgo's <code translate="no">FhrUrlInterceptor</code> loads your edited <code translate="no">qml/</code> files from disk.</p>
+<h2 id="step-2-pure-c-20-rules-core">Step 2: Pure C++20 Rules Core</h2>
+<h3 id="shapes-and-compile-time-srs-tables-in-tetromino-h">Shapes and Compile-Time SRS Tables in Tetromino.h</h3>
+<p><code translate="no">src/core/Tetromino.h</code> stores all 7 tetrominoes across 4 orientations and the SRS wall-kick offsets in <code translate="no">constexpr</code> <code translate="no">std::array</code> tables. Precomputed tables are easier to audit against the SRS spec than runtime rotation math, and there are no rounding edge cases to debug. <code translate="no">wallKicks()</code> returns five <code translate="no">(dx, dy)</code> candidate offsets per rotation transition, and <code translate="no">TestCore::srsWallKicksAreSymmetric()</code> verifies that every forward transition is the exact negation of its reverse.</p>
+<h3 id="grid-collision-row-clearing-and-gravity-pulse-in-board">Grid Collision, Row Clearing, and Gravity Pulse in Board</h3>
+<p><a href="kubedrop-board.html" translate="no">KubeDrop::Board</a> stores the 10x20 grid in a flat 200-byte <code translate="no">std::array&lt;PieceType, 200&gt;</code>. <a href="kubedrop-board.html#canPlace" translate="no">Board::canPlace</a>() permits cells above row 0 (<code translate="no">cell.y &lt; 0</code>) so pieces can spawn and wall-kick near the top edge, while <a href="kubedrop-board.html#lockPiece" translate="no">Board::lockPiece</a>() rejects any cell locking at <code translate="no">y &lt; 0</code> and returns <code translate="no">false</code> to signal top-out.</p>
+<p><a href="kubedrop-board.html#clearRows" translate="no">Board::clearRows</a>() deduplicates and bounds-checks row indices with <code translate="no">std::bitset&lt;Rows&gt;</code>, then shifts surviving rows down in a single bottom-up pass.</p>
+<p>Gravity Pulse compacts each column bottom-up in <a href="kubedrop-board.html#applyGravityCascade" translate="no">Board::applyGravityCascade</a>():</p>
+<pre class="cpp" translate="no"><span class="type">int</span> Board<span class="operator">::</span>applyGravityCascade()
+{
+    <span class="type">int</span> movedCount <span class="operator">=</span> <span class="number">0</span>;
+    <span class="keyword">for</span> (<span class="type">int</span> col <span class="operator">=</span> <span class="number">0</span>; col <span class="operator">&lt;</span> Columns; <span class="operator">+</span><span class="operator">+</span>col) {
+        <span class="type">int</span> writeRow <span class="operator">=</span> Rows <span class="operator">-</span> <span class="number">1</span>;
+        <span class="keyword">for</span> (<span class="type">int</span> readRow <span class="operator">=</span> Rows <span class="operator">-</span> <span class="number">1</span>; readRow <span class="operator">&gt;</span><span class="operator">=</span> <span class="number">0</span>; <span class="operator">-</span><span class="operator">-</span>readRow) {
+            <span class="keyword">const</span> PieceType cell <span class="operator">=</span> cellAt(col<span class="operator">,</span> readRow);
+            <span class="keyword">if</span> (cell <span class="operator">=</span><span class="operator">=</span> PieceType<span class="operator">::</span>None) {
+                <span class="keyword">continue</span>;
+            }
+            <span class="keyword">if</span> (writeRow <span class="operator">!</span><span class="operator">=</span> readRow) {
+                setCell(col<span class="operator">,</span> writeRow<span class="operator">,</span> cell);
+                setCell(col<span class="operator">,</span> readRow<span class="operator">,</span> PieceType<span class="operator">::</span>None);
+                <span class="operator">+</span><span class="operator">+</span>movedCount;
+            }
+            <span class="operator">-</span><span class="operator">-</span>writeRow;
+        }
+    }
+    <span class="keyword">return</span> movedCount;
+}</pre>
+<p><a href="kubedrop-board.html#canCascade" translate="no">Board::canCascade</a>() checks whether at least one locked cell has an empty cell underneath it. When the stack is solid, the HUD disables the Pulse button with <code translate="no">NO GAPS</code> so you can't waste a full charge.</p>
+<h2 id="step-3-qt-6-and-qml-bridge">Step 3: Qt 6 and QML Bridge</h2>
+<h3 id="diffed-model-updates-with-boardmodel">Diffed Model Updates with BoardModel</h3>
+<p><a href="kubedrop-boardmodel.html" translate="no">KubeDrop::BoardModel</a> keeps a fixed 200-element buffer of <code translate="no">pieceType</code>, <code translate="no">isGhost</code>, and <code translate="no">isClearing</code> (<a href="kubedrop-boardmodel.html#Role-enum" translate="no">KubeDrop::BoardModel::Role</a>). Each call to <a href="kubedrop-boardmodel.html#sync" translate="no">BoardModel::sync</a>() recomposes locked cells, clearing rows, and the ghost/active piece into a scratch array, then emits role-filtered <code translate="no">dataChanged()</code> spans:</p>
+<pre class="cpp" translate="no">    <span class="comment">// 4. Emit dataChanged only for contiguous modified spans and changed roles.</span>
+    <span class="type">int</span> i <span class="operator">=</span> <span class="number">0</span>;
+    <span class="keyword">while</span> (i <span class="operator">&lt;</span> Board<span class="operator">::</span>CellCount) {
+        <span class="keyword">if</span> (next<span class="operator">[</span>i<span class="operator">]</span> <span class="operator">=</span><span class="operator">=</span> m_cells<span class="operator">[</span>i<span class="operator">]</span>) {
+            <span class="operator">+</span><span class="operator">+</span>i;
+            <span class="keyword">continue</span>;
+        }
+
+        <span class="keyword">const</span> <span class="type">int</span> spanStart <span class="operator">=</span> i;
+        <span class="type">bool</span> pieceChanged <span class="operator">=</span> <span class="keyword">false</span>;
+        <span class="type">bool</span> ghostChanged <span class="operator">=</span> <span class="keyword">false</span>;
+        <span class="type">bool</span> clearChanged <span class="operator">=</span> <span class="keyword">false</span>;
+
+        <span class="keyword">while</span> (i <span class="operator">&lt;</span> Board<span class="operator">::</span>CellCount <span class="operator">&amp;</span><span class="operator">&amp;</span> next<span class="operator">[</span>i<span class="operator">]</span> <span class="operator">!</span><span class="operator">=</span> m_cells<span class="operator">[</span>i<span class="operator">]</span>) {
+            pieceChanged <span class="operator">=</span> pieceChanged <span class="operator">|</span><span class="operator">|</span> (next<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>pieceType <span class="operator">!</span><span class="operator">=</span> m_cells<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>pieceType);
+            ghostChanged <span class="operator">=</span> ghostChanged <span class="operator">|</span><span class="operator">|</span> (next<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>isGhost <span class="operator">!</span><span class="operator">=</span> m_cells<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>isGhost);
+            clearChanged <span class="operator">=</span> clearChanged <span class="operator">|</span><span class="operator">|</span> (next<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>isClearing <span class="operator">!</span><span class="operator">=</span> m_cells<span class="operator">[</span>i<span class="operator">]</span><span class="operator">.</span>isClearing);
+            m_cells<span class="operator">[</span>i<span class="operator">]</span> <span class="operator">=</span> next<span class="operator">[</span>i<span class="operator">]</span>;
+            <span class="operator">+</span><span class="operator">+</span>i;
+        }
+
+        <span class="type">QList</span><span class="operator">&lt;</span><span class="type">int</span><span class="operator">&gt;</span> changedRoles;
+        changedRoles<span class="operator">.</span>reserve(<span class="number">3</span>);
+        <span class="keyword">if</span> (pieceChanged) {
+            changedRoles<span class="operator">.</span>append(PieceTypeRole);
+        }
+        <span class="keyword">if</span> (ghostChanged) {
+            changedRoles<span class="operator">.</span>append(IsGhostRole);
+        }
+        <span class="keyword">if</span> (clearChanged) {
+            changedRoles<span class="operator">.</span>append(IsClearingRole);
+        }
+        <span class="keyword">emit</span> dataChanged(index(spanStart)<span class="operator">,</span> index(i <span class="operator">-</span> <span class="number">1</span>)<span class="operator">,</span> changedRoles);
+    }</pre>
+<p>A normal horizontal shift updates 4 to 16 delegates (including the ghost projection) without recreating any QML items.</p>
+<h3 id="event-driven-engine-loop-srs-rotation-and-gravity-pulse">Event-Driven Engine Loop, SRS Rotation, and Gravity Pulse</h3>
+<p>Unlike an action game that needs a 16 ms <code translate="no">update(dt)</code> tick, nothing on a falling-block board changes between player inputs and gravity steps. <a href="kubedrop-engine.html" translate="no">KubeDrop::Engine</a> drives gravity, lock delay, and the 220 ms line-clear pause with <code translate="no">QTimer</code> instances while Qt Quick's scene graph animates the UI at 60+ FPS with no idle polling.</p>
+<p>In <code translate="no">src/engine/Engine.cpp</code>, <code translate="no">tryRotate()</code> tests the five SRS kick offsets in order. When a piece rests on the stack, <code translate="no">handleGroundedManipulation()</code> resets the 400 ms lock timer up to 12 times per lowest row reached so you can't stall indefinitely:</p>
+<pre class="cpp" translate="no"><span class="type">bool</span> Engine<span class="operator">::</span>handleGroundedManipulation()
+{
+    <span class="keyword">if</span> (<span class="operator">!</span>isGrounded()) {
+        m_lockTimer<span class="operator">.</span>stop();
+        <span class="keyword">return</span> <span class="keyword">false</span>;
+    }
+
+    <span class="operator">+</span><span class="operator">+</span>m_lockResets;
+    <span class="keyword">if</span> (m_lockResets <span class="operator">&gt;</span><span class="operator">=</span> MaxLockResets) {
+        lockActivePiece();
+        <span class="keyword">return</span> <span class="keyword">true</span>;
+    }
+    m_lockTimer<span class="operator">.</span>start(m_config<span class="operator">.</span>lockDelayMs);
+    <span class="keyword">return</span> <span class="keyword">false</span>;
+}</pre>
+<p><a href="kubedrop-engine.html#triggerPulse" translate="no">Engine::triggerPulse</a>() coordinates the cascade with the in-flight piece. When rows complete, overlap checks wait for <code translate="no">finishLineClear()</code> after the clear delay; otherwise <code translate="no">resolveActivePieceOverlap()</code> lifts the active piece up to <code translate="no">MaxOverlapLiftY = -2</code> if settled blocks landed on it:</p>
+<pre class="cpp" translate="no"><span class="type">bool</span> Engine<span class="operator">::</span>triggerPulse()
+{
+    <span class="keyword">if</span> (<span class="operator">!</span>computePulseAvailable(m_pulseCharge)) {
+        <span class="keyword">return</span> <span class="keyword">false</span>;
+    }
+
+    m_board<span class="operator">.</span>applyGravityCascade();
+    m_pendingClearRows <span class="operator">=</span> m_board<span class="operator">.</span>fullRows();
+
+    <span class="keyword">if</span> (<span class="operator">!</span>m_pendingClearRows<span class="operator">.</span>empty()) {
+        <span class="keyword">const</span> <span class="type">int</span> clearCount <span class="operator">=</span> beginLineClear(ClearSource<span class="operator">::</span>GravityPulse);
+        <span class="keyword">emit</span> stateChanged();
+        <span class="keyword">emit</span> pulseTriggered(clearCount);
+        <span class="keyword">emit</span> linesCleared(clearCount<span class="operator">,</span> combo()<span class="operator">,</span> <span class="keyword">true</span>);
+        <span class="keyword">return</span> <span class="keyword">true</span>;
+    }
+
+    <span class="keyword">if</span> (<span class="operator">!</span>resolveActivePieceOverlap()) {
+        setPulseCharge(<span class="number">0</span>);
+        <span class="keyword">if</span> (haltRound(State<span class="operator">::</span>Over)) {
+            <span class="keyword">emit</span> stateChanged();
+        }
+        <span class="keyword">emit</span> pulseTriggered(<span class="number">0</span>);
+        <span class="keyword">emit</span> ended(m_score<span class="operator">,</span> m_lines);
+        <span class="keyword">return</span> <span class="keyword">true</span>;
+    }
+
+    syncLockTimer();
+    syncModel();
+    setPulseCharge(<span class="number">0</span>);
+    <span class="keyword">emit</span> pulseTriggered(<span class="number">0</span>);
+    <span class="keyword">return</span> <span class="keyword">true</span>;
+}</pre>
+<p>When <a href="kubedrop-engine.html#setPaused" translate="no">setPaused</a>(true) is called, <code translate="no">Engine</code> saves the remaining milliseconds on <code translate="no">m_gravityTimer</code> and <code translate="no">m_lockTimer</code> and suspends the <code translate="no">QElapsedTimer</code> stopwatch so pause and resume preserve exact timing. The 50 ms <code translate="no">m_clockTimer</code> only runs in <code translate="no">Sprint40</code> mode; <code translate="no">Endless</code> mode doesn't wake up to emit unused <code translate="no">elapsedMsChanged()</code> signals.</p>
+<p>To keep <code translate="no">TestEngine</code> black-box without adding <code translate="no">friend class</code> declarations, <code translate="no">Engine</code> accepts an optional <a href="kubedrop-engine-config.html" translate="no">KubeDrop::Engine::Config</a> struct in its constructor and exposes <code translate="no">setPieceGenerator()</code> for injecting a <a href="kubedrop-engine.html#PieceGenerator-typedef" translate="no">KubeDrop::Engine::PieceGenerator</a> callback. QML uses the default constructor, while tests supply scripted piece sequences and 10 ms line-clear timers.</p>
+<h2 id="step-4-procedural-sprites-and-zero-canvas-playfield">Step 4: Procedural Sprites and Zero-Canvas Playfield</h2>
+<p>Building beveled blocks out of nested <code translate="no">Rectangle</code> items inside every cell delegate adds up fast. Twelve items across 200 cells means 2,400 <code translate="no">QQuickItem</code> instances just for the board. Fullscreen <code translate="no">Canvas</code> backgrounds have a similar cost and eat megabytes of FBO VRAM on HiDPI displays. <a href="kubedrop-blockimageprovider.html" translate="no">KubeDrop::BlockImageProvider</a> avoids both by painting each block variant and repeating background tile once in C++ with <code translate="no">QPainter</code>.</p>
+<h3 id="procedural-sprite-provider">Procedural Sprite Provider</h3>
+<p><code translate="no">src/main.cpp</code> loads the bundled SIL OFL pixel fonts (<code translate="no">felgo.setPreservePlatformFonts(false)</code>) and registers <a href="kubedrop-blockimageprovider.html" translate="no">KubeDrop::BlockImageProvider</a> under <code translate="no">image://blocks/</code> before constructing <code translate="no">FelgoHotReload</code> or loading <code translate="no">qrc:/qml/Main.qml</code>. The provider serves 2x HiDPI block sprites (<code translate="no">&lt;1..7&gt;/solid</code>, <code translate="no">&lt;1..7&gt;/ghost</code>, <code translate="no">clear</code>) and 1x repeating tiles (<code translate="no">dot</code> at 21x21, <code translate="no">scanline</code> at 4x4) for <code translate="no">Image.Tile</code>.</p>
+<p>One gotcha I hit when wiring up the empty-cell dots was passing a 2x <code translate="no">sourceSize</code> to an <code translate="no">Image.Tile</code> sprite. <code translate="no">BlockCell</code> uses 2x <code translate="no">sourceSize</code> because <code translate="no">Image.Stretch</code> scales the pixmap back down to logical cell size for sharp bevels, whereas <code translate="no">Image.Tile</code> repeats at raw source pixel dimensions. Requesting 2x on <code translate="no">dot</code> or <code translate="no">scanline</code> doubles the tile spacing, so tiled sprites always request 1x logical dimensions.</p>
+<h3 id="cutting-playfield-items-from-2-400-down-to-200">Cutting Playfield Items from 2,400 Down to 200</h3>
+<p>With sprites generated in C++, <code translate="no">qml/components/BlockCell.qml</code> is a single <code translate="no">Image</code> delegate. Empty cells keep <code translate="no">visible: true</code> with <code translate="no">source: &quot;&quot;</code>, which preserves their slot in the <code translate="no">Grid</code> while Qt Quick skips emitting any scene-graph paint node for them:</p>
+<pre class="cpp" translate="no"><span class="type">Image</span> {
+    <span class="name">id</span>: <span class="name">root</span>
+
+    property <span class="type">int</span> <span class="name">pieceType</span>: <span class="number">0</span>
+    property <span class="type">bool</span> <span class="name">isGhost</span>: <span class="number">false</span>
+    property <span class="type">bool</span> <span class="name">isClearing</span>: <span class="number">false</span>
+
+    <span class="name">asynchronous</span>: <span class="number">false</span>
+    <span class="name">cache</span>: <span class="number">true</span>
+    <span class="name">smooth</span>: <span class="number">false</span>
+    <span class="name">mipmap</span>: <span class="number">false</span>
+    <span class="name">sourceSize</span>: <span class="name">Qt</span>.<span class="name">size</span>(<span class="name">Math</span>.<span class="name">max</span>(<span class="number">1</span>, <span class="name">Math</span>.<span class="name">round</span>(<span class="name">width</span> <span class="operator">*</span> <span class="number">2</span>)), <span class="name">Math</span>.<span class="name">max</span>(<span class="number">1</span>, <span class="name">Math</span>.<span class="name">round</span>(<span class="name">height</span> <span class="operator">*</span> <span class="number">2</span>)))
+    <span class="name">source</span>: <span class="name">pieceType</span> <span class="operator">&lt;=</span> <span class="number">0</span> ? <span class="string">&quot;&quot;</span>
+          : <span class="name">isClearing</span>     ? <span class="string">&quot;image://blocks/clear&quot;</span>
+          : <span class="name">isGhost</span>        ? (<span class="string">&quot;image://blocks/&quot;</span> <span class="operator">+</span> <span class="name">pieceType</span> <span class="operator">+</span> <span class="string">&quot;/ghost&quot;</span>)
+          :                  (<span class="string">&quot;image://blocks/&quot;</span> <span class="operator">+</span> <span class="name">pieceType</span> <span class="operator">+</span> <span class="string">&quot;/solid&quot;</span>)
+}</pre>
+<p>In <code translate="no">qml/components/BoardView.qml</code>, one GPU-tiled <code translate="no">Image</code> sits behind the 10x20 <code translate="no">Grid</code> and <code translate="no">Repeater</code> to replace 200 empty-cell items:</p>
+<pre class="cpp" translate="no">        <span class="comment">// Single GPU-tiled 1x image rendering all 200 empty-cell CRT pips</span>
+        <span class="type">Image</span> {
+            <span class="name">id</span>: <span class="name">wellDotGrid</span>
+
+            <span class="name">objectName</span>: <span class="string">&quot;wellDotGrid&quot;</span>
+            <span class="name">x</span>: <span class="number">4</span>
+            <span class="name">y</span>: <span class="number">4</span>
+            <span class="name">width</span>: <span class="name">root</span>.<span class="name">engine</span>.<span class="name">columns</span> <span class="operator">*</span> <span class="name">root</span>.<span class="name">cellSize</span>
+            <span class="name">height</span>: <span class="name">root</span>.<span class="name">engine</span>.<span class="name">rows</span> <span class="operator">*</span> <span class="name">root</span>.<span class="name">cellSize</span>
+            <span class="name">source</span>: <span class="string">&quot;image://blocks/dot&quot;</span>
+            <span class="name">sourceSize</span>: <span class="name">Qt</span>.<span class="name">size</span>(<span class="name">Math</span>.<span class="name">max</span>(<span class="number">1</span>, <span class="name">root</span>.<span class="name">cellSize</span>), <span class="name">Math</span>.<span class="name">max</span>(<span class="number">1</span>, <span class="name">root</span>.<span class="name">cellSize</span>))
+            <span class="name">fillMode</span>: <span class="name">Image</span>.<span class="name">Tile</span>
+            <span class="name">asynchronous</span>: <span class="number">false</span>
+            <span class="name">smooth</span>: <span class="number">false</span>
+            <span class="name">mipmap</span>: <span class="number">false</span>
+            <span class="name">cache</span>: <span class="number">true</span>
+        }</pre>
+<p><code translate="no">qml/components/ArcadeBackdrop.qml</code> uses the same <code translate="no">Image.Tile</code> approach for its 4x4 CRT scanlines, layered over grid and star <code translate="no">Rectangle</code> repeaters.</p>
+<h2 id="step-5-scenes-input-storage-and-audio">Step 5: Scenes, Input, Storage, and Audio</h2>
+<h3 id="design-tokens-and-avoiding-the-felgo-theme-collision">Design Tokens and Avoiding the Felgo Theme Collision</h3>
+<div class="admonition important">
+<p><b>Important: </b>When a QML file imports both <code translate="no">Felgo</code> and your own module, don't name your palette singleton <code translate="no">Theme.qml</code>. I named mine <code translate="no">Theme.qml</code> at first and spent a few confused minutes watching every color property evaluate to <code translate="no">undefined</code>. Felgo already exports <code translate="no">singleton Theme 4.0</code>, so unqualified <code translate="no">Theme</code> resolves to Felgo's built-in theme.</p>
+</div>
+<p>Renaming the singleton to <code translate="no">qml/common/Style.qml</code> (<code translate="no">Style.neonCyan</code>, <code translate="no">Style.panelBg</code>, <code translate="no">Style.fontDisplay</code>, <code translate="no">Style.formatTime()</code>) avoids the collision and satisfies <code translate="no">qmllint</code>.</p>
+<h3 id="scene-state-machine-safe-area-framing-and-mobile-polish-in-main-qml">Scene State Machine, Safe-Area Framing, and Mobile Polish in Main.qml</h3>
+<p><code translate="no">qml/Main.qml</code> hosts the Felgo <code translate="no">GameWindow</code> and the single <code translate="no">Engine</code> instance. A shared <code translate="no">backdropScene</code> anchors to <code translate="no">fullWindowAnchorItem</code> to fill behind mobile notches and safe-area insets on both screens, and <code translate="no">StatusOverlay</code> uses the same anchor inside <code translate="no">PlayScene.qml</code> to cover safe-area bars. <code translate="no">MenuScene</code> and <code translate="no">PlayScene</code> switch through <code translate="no">GameWindow</code>'s <code translate="no">states</code> array with <code translate="no">enabled: root.state === ...</code> on each scene so hidden scenes don't catch stray taps.</p>
+<p>On Android and iOS (<code translate="no">mobilePlatform</code>), <code translate="no">Main.qml</code> locks portrait orientation via <code translate="no">NativeUtils.preferredScreenOrientation</code>, disables display sleep during active play (<code translate="no">NativeUtils.displaySleepEnabled</code>), and fires impact haptics via <code translate="no">NativeUtils.provideImpactFeedback()</code> on hard drops, Gravity Pulse, and line clears. It also hooks <code translate="no">onApplicationPaused</code> to pause active rounds in the background, confirms quitting on <code translate="no">MenuScene</code>'s hardware back button via <code translate="no">NativeUtils.displayMessageBox()</code>, and uses <code translate="no">PlayScene</code>'s back button to pause or return to the menu.</p>
+<h3 id="arcade-das-arr-keyboard-and-touch-controls">Arcade DAS/ARR Keyboard and Touch Controls</h3>
+<p>During gameplay, <code translate="no">PlayKeyboardController.qml</code> ignores OS key auto-repeat (<code translate="no">event.isAutoRepeat</code>). OS repeat rates vary across platforms, and I noticed on Windows that tapping rotate while holding Left or Right stalls OS repeat altogether. A single <code translate="no">horizontalTimer</code> drives held movement (150 ms DAS followed by 45 ms ARR), paired with a 45 ms soft-drop timer:</p>
+<pre class="cpp" translate="no">    <span class="type">Timer</span> {
+        <span class="name">id</span>: <span class="name">horizontalTimer</span>
+
+        <span class="name">repeat</span>: <span class="number">false</span>
+        <span class="name">onTriggered</span>: {
+            <span class="keyword">if</span> (<span class="name">root</span>.<span class="name">engine</span>.<span class="name">state</span> <span class="operator">!==</span> <span class="name">Engine</span>.<span class="name">Playing</span> <span class="operator">||</span> <span class="name">root</span>.<span class="name">horizontalDir</span> <span class="operator">===</span> <span class="number">0</span>) {
+                <span class="name">horizontalTimer</span>.<span class="name">stop</span>()
+                <span class="keyword">return</span>
+            }
+            <span class="name">root</span>.<span class="name">stepHorizontal</span>()
+            <span class="keyword">if</span> (<span class="name">root</span>.<span class="name">engine</span>.<span class="name">state</span> <span class="operator">!==</span> <span class="name">Engine</span>.<span class="name">Playing</span> <span class="operator">||</span> <span class="name">root</span>.<span class="name">horizontalDir</span> <span class="operator">===</span> <span class="number">0</span>) {
+                <span class="name">horizontalTimer</span>.<span class="name">stop</span>()
+                <span class="keyword">return</span>
+            }
+            <span class="comment">// Transition from the one-shot DAS delay into repeating ARR.</span>
+            <span class="keyword">if</span> (!<span class="name">horizontalTimer</span>.<span class="name">repeat</span>) {
+                <span class="name">horizontalTimer</span>.<span class="name">interval</span> <span class="operator">=</span> <span class="name">root</span>.<span class="name">arrMs</span>
+                <span class="name">horizontalTimer</span>.<span class="name">repeat</span> <span class="operator">=</span> <span class="number">true</span>
+                <span class="name">horizontalTimer</span>.<span class="name">start</span>()
+            }
+        }
+    }</pre>
+<p>Six separate key-alias booleans (<code translate="no">leftArrowHeld</code> / <code translate="no">aKeyHeld</code>, and the same for right and down) keep movement alive if you release <code translate="no">A</code> while still holding <code translate="no">Left</code>. Losing focus or deactivating the window clears all held flags. After top-out or Sprint victory, a 450 ms lockout ignores <code translate="no">Space</code>, <code translate="no">Enter</code>, and <code translate="no">Esc</code> so you don't dismiss the summary by accident (<code translate="no">R</code> still restarts immediately). <code translate="no">Ctrl</code> and <code translate="no">Alt</code> chords pass through unhandled, which keeps Felgo's desktop resolution shortcuts (<code translate="no">Ctrl+1..8</code>) working.</p>
+<p><code translate="no">PlayTouchController.qml</code> is a Qt Quick <code translate="no">MouseArea</code> anchored between the HUD and the Gravity Pulse deck to keep gestures out of HUD and button taps. Horizontal drags step cell by cell, while soft drop re-anchors vertical tracking after horizontal steps and caps initial arming to 1 row so pieces don't jump downward when you shift over. On release, vertical-dominant flicks trigger hard drop (down, allowed after a horizontal slide) or Gravity Pulse (up, blocked after a horizontal drag), while short taps split 50/50 for CCW/CW rotation.</p>
+<h3 id="storage-audio-and-overlay-guardrails">Storage, Audio, and Overlay Guardrails</h3>
+<p><code translate="no">Main.qml</code> persists best Endless and Sprint records via Felgo <code translate="no">Storage</code> and plays seven synthesized WAV cues through a small <code translate="no">GameSoundEffect</code> inline wrapper. Under <code translate="no">qml/components/</code>, <code translate="no">PiecePreview.qml</code> reuses four persistent <code translate="no">BlockCell</code> delegates for <code translate="no">HOLD</code> and <code translate="no">NEXT</code>, and <code translate="no">StatusOverlay.qml</code> adds a 400 ms end-of-round tap-through guard matching the keyboard lockout.</p>
+<h2 id="step-6-hot-reload-automated-c-and-qml-testing-and-publishing">Step 6: Hot Reload, Automated C++ and QML Testing, and Publishing</h2>
+<h3 id="live-qml-iteration-with-felgo-qml-hot-reload">Live QML Iteration with Felgo QML Hot Reload</h3>
+<p>Configure with <code translate="no">-DKUBEDROP_ENABLE_HOT_RELOAD=ON</code> to iterate on <code translate="no">qml/</code> via Felgo Live Server without recompiling C++:</p>
+<pre class="cpp" translate="no">cmake <span class="operator">-</span>S <span class="operator">.</span> <span class="operator">-</span>B build<span class="operator">-</span>live <span class="operator">-</span>G Ninja <span class="operator">-</span>DKUBEDROP_ENABLE_HOT_RELOAD<span class="operator">=</span>ON
+cmake <span class="operator">-</span><span class="operator">-</span>build build<span class="operator">-</span>live <span class="operator">-</span><span class="operator">-</span>target appKubeDrop</pre>
+<h3 id="automated-c-and-qml-verification-47-headless-tests">Automated C++ and QML Verification (47 Headless Tests)</h3>
+<p>All three test suites and <code translate="no">qmllint</code> run headlessly via CMake and CTest:</p>
+<pre class="cpp" translate="no">cmake <span class="operator">-</span>S <span class="operator">.</span> <span class="operator">-</span>B build <span class="operator">-</span>G Ninja
+cmake <span class="operator">-</span><span class="operator">-</span>build build <span class="operator">-</span><span class="operator">-</span>target appKubeDrop TestCore TestEngine TestQml appKubeDrop_qmllint
+ctest <span class="operator">-</span><span class="operator">-</span>test<span class="operator">-</span>dir build <span class="operator">-</span><span class="operator">-</span>output<span class="operator">-</span>on<span class="operator">-</span>failure</pre>
+<ul>
+<li><code translate="no">TestCore</code> (9 tests): pure C++20 rules, SRS kick symmetry, and cascade compaction.</li>
+<li><code translate="no">TestEngine</code> (21 tests): deterministic engine suites, <code translate="no">QAbstractItemModelTester</code> on <code translate="no">BoardModel</code>, and live <code translate="no">QQmlComponent</code> loading of <code translate="no">import KubeDrop; Engine {}</code>.</li>
+<li><code translate="no">TestQml</code> (17 tests): offscreen <code translate="no">QtQuickTest</code> (<code translate="no">QT_QPA_PLATFORM=offscreen</code>, <code translate="no">QT_QUICK_BACKEND=software</code>) using <code translate="no">BlockImageProvider</code> and a minimal <code translate="no">Felgo.Scene</code> mock.</li>
+</ul>
+<p>CMake also exposes <code translate="no">KUBEDROP_ENABLE_ASAN</code> (MSVC, Clang, Linux GCC), builds warning-free under <code translate="no">-Wall -Wextra -Wpedantic</code> / <code translate="no">/W4</code>, and passes <code translate="no">qmllint</code> with zero project warnings.</p>
+<h3 id="publish-builds-and-regenerating-documentation">Publish Builds and Regenerating Documentation</h3>
+<p>For a publish build:</p>
+<pre class="cpp" translate="no">cmake <span class="operator">-</span>S <span class="operator">.</span> <span class="operator">-</span>B build<span class="operator">-</span>release <span class="operator">-</span>G Ninja \
+    <span class="operator">-</span>DCMAKE_BUILD_TYPE<span class="operator">=</span>Release \
+    <span class="operator">-</span>DPRODUCT_STAGE<span class="operator">=</span>publish
+cmake <span class="operator">-</span><span class="operator">-</span>build build<span class="operator">-</span>release <span class="operator">-</span><span class="operator">-</span>target appKubeDrop</pre>
+<p>To regenerate this HTML guide and C++ API reference into <code translate="no">build/docs/html/index.html</code>:</p>
+<pre class="cpp" translate="no">cmake <span class="operator">-</span><span class="operator">-</span>build build <span class="operator">-</span><span class="operator">-</span>target docs</pre>
+</div>
+<!-- @@@index.html -->
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

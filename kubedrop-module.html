@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- kubedrop.qdoc -->
+  <meta name="description" content="Core C++20 rules, Qt list model, QML engine controller, and procedural sprite provider.">
+  <title>KubeDrop C++ Classes | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li>KubeDrop C++ Classes</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#namespaces">Namespaces</a></li>
+<li class="level1"><a href="#classes">Classes</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">KubeDrop C++ Classes</h1>
+<!-- $$$KubeDrop-brief -->
+<p>Core C++20 rules, Qt list model, QML engine controller, and procedural sprite provider. <a href="#details">More...</a></p>
+<!-- @@@KubeDrop -->
+<h2 id="namespaces">Namespaces</h2>
+<div class="table"><table class="annotated">
+<tr class="odd topAlign"><td class="tblName" translate="no"><p><a href="kubedrop.html">KubeDrop</a></p></td><td class="tblDescr"><p>Namespace for KubeDrop's C++ core, list model, simulation engine, and sprite provider</p></td></tr>
+</table></div>
+<h2 id="classes">Classes</h2>
+<div class="table"><table class="annotated">
+<tr class="odd topAlign"><td class="tblName" translate="no"><p><a href="kubedrop-blockimageprovider.html">KubeDrop::BlockImageProvider</a></p></td><td class="tblDescr"><p>Procedural QQuickImageProvider generating block and backdrop tile sprites</p></td></tr>
+<tr class="even topAlign"><td class="tblName" translate="no"><p><a href="kubedrop-board.html">KubeDrop::Board</a></p></td><td class="tblDescr"><p>Pure C++20 10x20 grid storing locked blocks and enforcing placement rules</p></td></tr>
+<tr class="odd topAlign"><td class="tblName" translate="no"><p><a href="kubedrop-boardmodel.html">KubeDrop::BoardModel</a></p></td><td class="tblDescr"><p>Thin QAbstractListModel exposing the 10x20 board grid to QML</p></td></tr>
+<tr class="even topAlign"><td class="tblName" translate="no"><p><a href="kubedrop-engine.html">KubeDrop::Engine</a></p></td><td class="tblDescr"><p>Single QML-exposed controller driving the KubeDrop simulation loop</p></td></tr>
+<tr class="odd topAlign"><td class="tblName" translate="no"><p><a href="kubedrop-engine-config.html">KubeDrop::Engine::Config</a></p></td><td class="tblDescr"><p>Timing and progression parameters injected into KubeDrop::Engine</p></td></tr>
+</table></div>
+<!-- $$$KubeDrop-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>The <code translate="no">KubeDrop</code> module covers the pure C++20 game rules (<a href="kubedrop-board.html" translate="no">KubeDrop::Board</a>), the Qt 6 QML bridge (<a href="kubedrop-boardmodel.html" translate="no">KubeDrop::BoardModel</a> and <a href="kubedrop-engine.html" translate="no">KubeDrop::Engine</a>), and the procedural sprite provider (<a href="kubedrop-blockimageprovider.html" translate="no">KubeDrop::BlockImageProvider</a>) in <code translate="no">appKubeDrop</code>.</p>
+</div>
+<!-- @@@KubeDrop -->
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>

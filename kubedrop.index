@@ -1,0 +1,241 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE QDOCINDEX>
+<INDEX url="" title="KubeDrop Developer Tutorial &amp; API Reference" version="1.0.0" project="KubeDrop" indexTitle="KubeDrop Developer Tutorial">
+    <namespace name="" status="active" access="public" module="kubedrop">
+        <page name="index.html" href="index.html" status="active" location="kubedrop.qdoc" documented="true" subtype="page" title="How to Build KubeDrop with C++20, Qt 6, and Felgo 4" fulltitle="How to Build KubeDrop with C++20, Qt 6, and Felgo 4" subtitle="" brief="Walkthrough for building KubeDrop with a plain C++20 core, a Qt 6 QML bridge, procedural sprites, and a Felgo 4 UI">
+            <contents name="what-you-will-build" title="What You Will Build" level="1"/>
+            <contents name="architecture-overview" title="Architecture Overview" level="1"/>
+            <contents name="step-1-project-skeleton-with-felgo-4-4-and-cmake" title="Step 1: Project Skeleton with Felgo 4.4 and CMake" level="1"/>
+            <contents name="step-2-pure-c-20-rules-core" title="Step 2: Pure C++20 Rules Core" level="1"/>
+            <contents name="shapes-and-compile-time-srs-tables-in-tetromino-h" title="Shapes and Compile-Time SRS Tables in Tetromino.h" level="2"/>
+            <contents name="grid-collision-row-clearing-and-gravity-pulse-in-board" title="Grid Collision, Row Clearing, and Gravity Pulse in Board" level="2"/>
+            <contents name="step-3-qt-6-and-qml-bridge" title="Step 3: Qt 6 and QML Bridge" level="1"/>
+            <contents name="diffed-model-updates-with-boardmodel" title="Diffed Model Updates with BoardModel" level="2"/>
+            <contents name="event-driven-engine-loop-srs-rotation-and-gravity-pulse" title="Event-Driven Engine Loop, SRS Rotation, and Gravity Pulse" level="2"/>
+            <contents name="step-4-procedural-sprites-and-zero-canvas-playfield" title="Step 4: Procedural Sprites and Zero-Canvas Playfield" level="1"/>
+            <contents name="procedural-sprite-provider" title="Procedural Sprite Provider" level="2"/>
+            <contents name="cutting-playfield-items-from-2-400-down-to-200" title="Cutting Playfield Items from 2,400 Down to 200" level="2"/>
+            <contents name="step-5-scenes-input-storage-and-audio" title="Step 5: Scenes, Input, Storage, and Audio" level="1"/>
+            <contents name="design-tokens-and-avoiding-the-felgo-theme-collision" title="Design Tokens and Avoiding the Felgo Theme Collision" level="2"/>
+            <contents name="scene-state-machine-safe-area-framing-and-mobile-polish-in-main-qml" title="Scene State Machine, Safe-Area Framing, and Mobile Polish in Main.qml" level="2"/>
+            <contents name="arcade-das-arr-keyboard-and-touch-controls" title="Arcade DAS/ARR Keyboard and Touch Controls" level="2"/>
+            <contents name="storage-audio-and-overlay-guardrails" title="Storage, Audio, and Overlay Guardrails" level="2"/>
+            <contents name="step-6-hot-reload-automated-c-and-qml-testing-and-publishing" title="Step 6: Hot Reload, Automated C++ and QML Testing, and Publishing" level="1"/>
+            <contents name="live-qml-iteration-with-felgo-qml-hot-reload" title="Live QML Iteration with Felgo QML Hot Reload" level="2"/>
+            <contents name="automated-c-and-qml-verification-47-headless-tests" title="Automated C++ and QML Verification (47 Headless Tests)" level="2"/>
+            <contents name="publish-builds-and-regenerating-documentation" title="Publish Builds and Regenerating Documentation" level="2"/>
+        </page>
+        <namespace name="KubeDrop" href="kubedrop.html" status="active" access="public" location="Tetromino.h" documented="true" module="KubeDrop" brief="Namespace for KubeDrop's C++ core, list model, simulation engine, and sprite provider">
+            <class name="BlockImageProvider" fullname="KubeDrop::BlockImageProvider" href="kubedrop-blockimageprovider.html" status="active" access="public" location="BlockImageProvider.h" documented="true" bases="QQuickImageProvider" module="KubeDrop" brief="Procedural QQuickImageProvider generating block and backdrop tile sprites">
+                <function name="requestImage" fullname="KubeDrop::BlockImageProvider::requestImage" href="kubedrop-blockimageprovider.html#requestImage" status="active" access="public" location="BlockImageProvider.h" documented="true" meta="plain" virtual="virtual" override="true" type="QImage" signature="QImage requestImage(const QString &amp;id, QSize *size, const QSize &amp;requestedSize) override">
+                    <parameter type="const QString &amp;" name="id" default=""/>
+                    <parameter type="QSize *" name="size" default=""/>
+                    <parameter type="const QSize &amp;" name="requestedSize" default=""/>
+                </function>
+            </class>
+            <class name="Board" fullname="KubeDrop::Board" href="kubedrop-board.html" status="active" access="public" location="Board.h" documented="true" module="KubeDrop" brief="Pure C++20 10x20 grid storing locked blocks and enforcing placement rules">
+                <function name="applyGravityCascade" fullname="KubeDrop::Board::applyGravityCascade" href="kubedrop-board.html#applyGravityCascade" status="active" access="public" location="Board.h" documented="true" meta="plain" type="int" signature="int applyGravityCascade()"/>
+                <function name="canCascade" fullname="KubeDrop::Board::canCascade" href="kubedrop-board.html#canCascade" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="bool" signature="bool canCascade() const"/>
+                <function name="canPlace" fullname="KubeDrop::Board::canPlace" href="kubedrop-board.html#canPlace" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="bool" signature="bool canPlace(const KubeDrop::PieceState &amp;piece) const">
+                    <parameter type="const KubeDrop::PieceState &amp;" name="piece" default=""/>
+                </function>
+                <function name="cellAt" fullname="KubeDrop::Board::cellAt" href="kubedrop-board.html#cellAt" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="KubeDrop::PieceType" signature="KubeDrop::PieceType cellAt(int col, int row) const">
+                    <parameter type="int" name="col" default=""/>
+                    <parameter type="int" name="row" default=""/>
+                </function>
+                <function name="cells" fullname="KubeDrop::Board::cells" href="kubedrop-board.html#cells" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" noexcept="true" type="std::span&lt;const KubeDrop::PieceType, CellCount&gt;" signature="std::span&lt;const KubeDrop::PieceType, CellCount&gt; cells() const"/>
+                <function name="clear" fullname="KubeDrop::Board::clear" href="kubedrop-board.html#clear" status="active" access="public" location="Board.h" documented="true" meta="plain" type="void" signature="void clear()"/>
+                <function name="clearRows" fullname="KubeDrop::Board::clearRows" href="kubedrop-board.html#clearRows" status="active" access="public" location="Board.h" documented="true" meta="plain" type="int" signature="int clearRows(const std::vector&lt;int&gt; &amp;rows)">
+                    <parameter type="const std::vector&lt;int&gt; &amp;" name="rows" default=""/>
+                </function>
+                <function name="fullRows" fullname="KubeDrop::Board::fullRows" href="kubedrop-board.html#fullRows" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="std::vector&lt;int&gt;" signature="std::vector&lt;int&gt; fullRows() const"/>
+                <function name="ghostY" fullname="KubeDrop::Board::ghostY" href="kubedrop-board.html#ghostY" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="int" signature="int ghostY(const KubeDrop::PieceState &amp;piece) const">
+                    <parameter type="const KubeDrop::PieceState &amp;" name="piece" default=""/>
+                </function>
+                <function name="isRowFull" fullname="KubeDrop::Board::isRowFull" href="kubedrop-board.html#isRowFull" status="active" access="public" location="Board.h" documented="true" meta="plain" const="true" type="bool" signature="bool isRowFull(int row) const">
+                    <parameter type="int" name="row" default=""/>
+                </function>
+                <function name="lockPiece" fullname="KubeDrop::Board::lockPiece" href="kubedrop-board.html#lockPiece" status="active" access="public" location="Board.h" documented="true" meta="plain" type="bool" signature="bool lockPiece(const KubeDrop::PieceState &amp;piece)">
+                    <parameter type="const KubeDrop::PieceState &amp;" name="piece" default=""/>
+                </function>
+                <function name="setCell" fullname="KubeDrop::Board::setCell" href="kubedrop-board.html#setCell" status="active" access="public" location="Board.h" documented="true" meta="plain" type="void" signature="void setCell(int col, int row, KubeDrop::PieceType type)">
+                    <parameter type="int" name="col" default=""/>
+                    <parameter type="int" name="row" default=""/>
+                    <parameter type="KubeDrop::PieceType" name="type" default=""/>
+                </function>
+            </class>
+            <class name="BoardModel" fullname="KubeDrop::BoardModel" href="kubedrop-boardmodel.html" status="active" access="public" location="BoardModel.h" documented="true" bases="QAbstractListModel" module="KubeDrop" brief="Thin QAbstractListModel exposing the 10x20 board grid to QML">
+                <function name="sync" fullname="KubeDrop::BoardModel::sync" href="kubedrop-boardmodel.html#sync" status="active" access="public" location="BoardModel.h" documented="true" meta="plain" type="void" signature="void sync(const KubeDrop::Board &amp;board, const KubeDrop::PieceState &amp;activePiece, const std::vector&lt;int&gt; &amp;clearingRows)">
+                    <parameter type="const KubeDrop::Board &amp;" name="board" default=""/>
+                    <parameter type="const KubeDrop::PieceState &amp;" name="activePiece" default=""/>
+                    <parameter type="const std::vector&lt;int&gt; &amp;" name="clearingRows" default=""/>
+                </function>
+                <enum name="Role" fullname="KubeDrop::BoardModel::Role" href="kubedrop-boardmodel.html#Role-enum" status="active" access="public" location="BoardModel.h" documented="true">
+                    <value name="PieceTypeRole" value="Qt::UserRole + 1"/>
+                    <value name="IsGhostRole" value="258"/>
+                    <value name="IsClearingRole" value="259"/>
+                </enum>
+            </class>
+            <class name="Engine" fullname="KubeDrop::Engine" href="kubedrop-engine.html" status="active" access="public" location="Engine.h" documented="true" bases="QObject" module="KubeDrop" brief="Single QML-exposed controller driving the KubeDrop simulation loop">
+                <function name="boardModel" fullname="KubeDrop::Engine::boardModel" href="kubedrop-engine.html#boardModel-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="boardModel" type="KubeDrop::BoardModel *" signature="KubeDrop::BoardModel * boardModel() const"/>
+                <function name="canHold" fullname="KubeDrop::Engine::canHold" href="kubedrop-engine.html#canHold-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="canHold" type="bool" signature="bool canHold() const"/>
+                <function name="canHoldChanged" fullname="KubeDrop::Engine::canHoldChanged" href="kubedrop-engine.html#canHold-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="canHold" type="void" signature="void canHoldChanged()"/>
+                <function name="columns" fullname="KubeDrop::Engine::columns" href="kubedrop-engine.html#columns-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="columns" type="int" signature="int columns() const"/>
+                <function name="elapsedMs" fullname="KubeDrop::Engine::elapsedMs" href="kubedrop-engine.html#elapsedMs-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="elapsedMs" type="int" signature="int elapsedMs() const"/>
+                <function name="elapsedMsChanged" fullname="KubeDrop::Engine::elapsedMsChanged" href="kubedrop-engine.html#elapsedMs-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="elapsedMs" type="void" signature="void elapsedMsChanged()"/>
+                <function name="ended" fullname="KubeDrop::Engine::ended" href="kubedrop-engine.html#ended" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void ended(int finalScore, int totalLines)">
+                    <parameter type="int" name="finalScore" default=""/>
+                    <parameter type="int" name="totalLines" default=""/>
+                </function>
+                <function name="hardDrop" fullname="KubeDrop::Engine::hardDrop" href="kubedrop-engine.html#hardDrop" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void hardDrop()"/>
+                <function name="hold" fullname="KubeDrop::Engine::hold" href="kubedrop-engine.html#hold" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool hold()"/>
+                <function name="holdPiece" fullname="KubeDrop::Engine::holdPiece" href="kubedrop-engine.html#holdPiece-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="holdPiece" type="int" signature="int holdPiece() const"/>
+                <function name="holdPieceChanged" fullname="KubeDrop::Engine::holdPieceChanged" href="kubedrop-engine.html#holdPiece-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="holdPiece" type="void" signature="void holdPieceChanged()"/>
+                <function name="level" fullname="KubeDrop::Engine::level" href="kubedrop-engine.html#level-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="level" type="int" signature="int level() const"/>
+                <function name="levelChanged" fullname="KubeDrop::Engine::levelChanged" href="kubedrop-engine.html#level-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="level" type="void" signature="void levelChanged()"/>
+                <function name="levelUp" fullname="KubeDrop::Engine::levelUp" href="kubedrop-engine.html#levelUp" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void levelUp(int newLevel)">
+                    <parameter type="int" name="newLevel" default=""/>
+                </function>
+                <function name="lines" fullname="KubeDrop::Engine::lines" href="kubedrop-engine.html#lines-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="lines" type="int" signature="int lines() const"/>
+                <function name="linesChanged" fullname="KubeDrop::Engine::linesChanged" href="kubedrop-engine.html#lines-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="lines" type="void" signature="void linesChanged()"/>
+                <function name="linesCleared" fullname="KubeDrop::Engine::linesCleared" href="kubedrop-engine.html#linesCleared" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void linesCleared(int count, int combo, bool fromPulse)">
+                    <parameter type="int" name="count" default=""/>
+                    <parameter type="int" name="combo" default=""/>
+                    <parameter type="bool" name="fromPulse" default=""/>
+                </function>
+                <function name="mode" fullname="KubeDrop::Engine::mode" href="kubedrop-engine.html#mode-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="mode" type="KubeDrop::Engine::Mode" signature="KubeDrop::Engine::Mode mode() const"/>
+                <function name="modeChanged" fullname="KubeDrop::Engine::modeChanged" href="kubedrop-engine.html#mode-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="mode" type="void" signature="void modeChanged()"/>
+                <function name="moveLeft" fullname="KubeDrop::Engine::moveLeft" href="kubedrop-engine.html#moveLeft" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool moveLeft()"/>
+                <function name="moveRight" fullname="KubeDrop::Engine::moveRight" href="kubedrop-engine.html#moveRight" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool moveRight()"/>
+                <function name="nextPiece" fullname="KubeDrop::Engine::nextPiece" href="kubedrop-engine.html#nextPiece-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="nextPiece" type="int" signature="int nextPiece() const"/>
+                <function name="nextPieceChanged" fullname="KubeDrop::Engine::nextPieceChanged" href="kubedrop-engine.html#nextPiece-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="nextPiece" type="void" signature="void nextPieceChanged()"/>
+                <function name="pieceLocked" fullname="KubeDrop::Engine::pieceLocked" href="kubedrop-engine.html#pieceLocked" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void pieceLocked(int dropDistance, bool hardDropped)">
+                    <parameter type="int" name="dropDistance" default=""/>
+                    <parameter type="bool" name="hardDropped" default=""/>
+                </function>
+                <function name="pieceMoved" fullname="KubeDrop::Engine::pieceMoved" href="kubedrop-engine.html#pieceMoved" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void pieceMoved()"/>
+                <function name="pieceRotated" fullname="KubeDrop::Engine::pieceRotated" href="kubedrop-engine.html#pieceRotated" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void pieceRotated()"/>
+                <function name="pulseAvailable" fullname="KubeDrop::Engine::pulseAvailable" href="kubedrop-engine.html#pulseAvailable-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="pulseAvailable" type="bool" signature="bool pulseAvailable() const"/>
+                <function name="pulseChanged" fullname="KubeDrop::Engine::pulseChanged" href="kubedrop-engine.html#pulseReady-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="pulseAvailable,pulseCharge,pulseReady" type="void" signature="void pulseChanged()"/>
+                <function name="pulseCharge" fullname="KubeDrop::Engine::pulseCharge" href="kubedrop-engine.html#pulseCharge-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="pulseCharge" type="int" signature="int pulseCharge() const"/>
+                <function name="pulseReady" fullname="KubeDrop::Engine::pulseReady" href="kubedrop-engine.html#pulseReady-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="pulseReady" type="bool" signature="bool pulseReady() const"/>
+                <function name="pulseTarget" fullname="KubeDrop::Engine::pulseTarget" href="kubedrop-engine.html#pulseTarget-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="pulseTarget" type="int" signature="int pulseTarget() const"/>
+                <function name="pulseTriggered" fullname="KubeDrop::Engine::pulseTriggered" href="kubedrop-engine.html#pulseTriggered" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void pulseTriggered(int cascadeLines)">
+                    <parameter type="int" name="cascadeLines" default=""/>
+                </function>
+                <function name="restart" fullname="KubeDrop::Engine::restart" href="kubedrop-engine.html#restart" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void restart()"/>
+                <function name="rotateClockwise" fullname="KubeDrop::Engine::rotateClockwise" href="kubedrop-engine.html#rotateClockwise" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool rotateClockwise()"/>
+                <function name="rotateCounterClockwise" fullname="KubeDrop::Engine::rotateCounterClockwise" href="kubedrop-engine.html#rotateCounterClockwise" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool rotateCounterClockwise()"/>
+                <function name="rows" fullname="KubeDrop::Engine::rows" href="kubedrop-engine.html#rows-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="rows" type="int" signature="int rows() const"/>
+                <function name="score" fullname="KubeDrop::Engine::score" href="kubedrop-engine.html#score-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="score" type="int" signature="int score() const"/>
+                <function name="scoreChanged" fullname="KubeDrop::Engine::scoreChanged" href="kubedrop-engine.html#score-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="score" type="void" signature="void scoreChanged()"/>
+                <function name="setPaused" fullname="KubeDrop::Engine::setPaused" href="kubedrop-engine.html#setPaused" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void setPaused(bool paused)">
+                    <parameter type="bool" name="paused" default=""/>
+                </function>
+                <function name="setPieceGenerator" fullname="KubeDrop::Engine::setPieceGenerator" href="kubedrop-engine.html#setPieceGenerator" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void setPieceGenerator(KubeDrop::Engine::PieceGenerator generator)">
+                    <parameter type="KubeDrop::Engine::PieceGenerator" name="generator" default=""/>
+                </function>
+                <function name="setSeed" fullname="KubeDrop::Engine::setSeed" href="kubedrop-engine.html#setSeed" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void setSeed(uint32_t seed)">
+                    <parameter type="uint32_t" name="seed" default=""/>
+                </function>
+                <function name="softDrop" fullname="KubeDrop::Engine::softDrop" href="kubedrop-engine.html#softDrop" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool softDrop()"/>
+                <function name="sprintTargetLines" fullname="KubeDrop::Engine::sprintTargetLines" href="kubedrop-engine.html#sprintTargetLines-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="sprintTargetLines" type="int" signature="int sprintTargetLines() const"/>
+                <function name="start" fullname="KubeDrop::Engine::start" href="kubedrop-engine.html#start" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void start(KubeDrop::Engine::Mode mode)">
+                    <parameter type="KubeDrop::Engine::Mode" name="mode" default="Mode::Endless"/>
+                </function>
+                <function name="state" fullname="KubeDrop::Engine::state" href="kubedrop-engine.html#state-prop" status="active" access="public" location="Engine.h" meta="plain" const="true" noexcept="true" associated-property="state" type="KubeDrop::Engine::State" signature="KubeDrop::Engine::State state() const"/>
+                <function name="stateChanged" fullname="KubeDrop::Engine::stateChanged" href="kubedrop-engine.html#state-prop" status="active" access="public" location="Engine.h" meta="signal" associated-property="state" type="void" signature="void stateChanged()"/>
+                <function name="stop" fullname="KubeDrop::Engine::stop" href="kubedrop-engine.html#stop" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void stop()"/>
+                <function name="togglePause" fullname="KubeDrop::Engine::togglePause" href="kubedrop-engine.html#togglePause" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="void" signature="void togglePause()"/>
+                <function name="triggerPulse" fullname="KubeDrop::Engine::triggerPulse" href="kubedrop-engine.html#triggerPulse" status="active" access="public" location="Engine.h" documented="true" meta="plain" type="bool" signature="bool triggerPulse()"/>
+                <function name="won" fullname="KubeDrop::Engine::won" href="kubedrop-engine.html#won" status="active" access="public" location="Engine.h" documented="true" meta="signal" type="void" signature="void won(int elapsedMs)">
+                    <parameter type="int" name="elapsedMs" default=""/>
+                </function>
+                <struct name="Config" fullname="KubeDrop::Engine::Config" href="kubedrop-engine-config.html" status="active" access="public" location="Engine.h" documented="true" module="KubeDrop" brief="Timing and progression parameters injected into KubeDrop::Engine">
+                    <variable name="lineClearDelayMs" fullname="KubeDrop::Engine::Config::lineClearDelayMs" href="kubedrop-engine-config.html#lineClearDelayMs-var" status="active" access="public" location="Engine.h" documented="true" type="int" static="false" brief="Flash delay in milliseconds before completed rows collapse (default 220)"/>
+                    <variable name="linesPerLevel" fullname="KubeDrop::Engine::Config::linesPerLevel" href="kubedrop-engine-config.html#linesPerLevel-var" status="active" access="public" location="Engine.h" documented="true" type="int" static="false" brief="Number of cleared lines per speed level increase (default 10)"/>
+                    <variable name="lockDelayMs" fullname="KubeDrop::Engine::Config::lockDelayMs" href="kubedrop-engine-config.html#lockDelayMs-var" status="active" access="public" location="Engine.h" documented="true" type="int" static="false" brief="Duration in milliseconds a grounded piece waits before locking (default 400)"/>
+                    <variable name="pulseChargeTarget" fullname="KubeDrop::Engine::Config::pulseChargeTarget" href="kubedrop-engine-config.html#pulseChargeTarget-var" status="active" access="public" location="Engine.h" documented="true" type="int" static="false" brief="Number of cleared lines required to charge Gravity Pulse (default 4)"/>
+                    <variable name="sprintTargetLines" fullname="KubeDrop::Engine::Config::sprintTargetLines" href="kubedrop-engine-config.html#sprintTargetLines-var" status="active" access="public" location="Engine.h" documented="true" type="int" static="false" brief="Number of cleared lines required to win Sprint40 mode (default 40)"/>
+                </struct>
+                <enum name="Mode" fullname="KubeDrop::Engine::Mode" href="kubedrop-engine.html#Mode-enum" status="active" access="public" location="Engine.h" documented="true" scoped="true">
+                    <value name="Endless" value="0"/>
+                    <value name="Sprint40" value="1"/>
+                </enum>
+                <enum name="State" fullname="KubeDrop::Engine::State" href="kubedrop-engine.html#State-enum" status="active" access="public" location="Engine.h" documented="true" scoped="true">
+                    <value name="Idle" value="0"/>
+                    <value name="Playing" value="1"/>
+                    <value name="Paused" value="2"/>
+                    <value name="LineClearing" value="3"/>
+                    <value name="Over" value="4"/>
+                    <value name="Victory" value="5"/>
+                </enum>
+                <typedef name="PieceGenerator" fullname="KubeDrop::Engine::PieceGenerator" href="kubedrop-engine.html#PieceGenerator-typedef" status="active" access="public" location="Engine.h" documented="true" aliasedtype="std::function&lt;PieceType()&gt;"/>
+                <property name="boardModel" fullname="KubeDrop::Engine::boardModel" href="kubedrop-engine.html#boardModel-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="This property holds the 200-cell QAbstractListModel exposed to QML for rendering the playfield">
+                    <getter name="boardModel"/>
+                </property>
+                <property name="canHold" fullname="KubeDrop::Engine::canHold" href="kubedrop-engine.html#canHold-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="This property holds whether the Hold slot can still be used before the current piece locks">
+                    <getter name="canHold"/>
+                    <notifier name="canHoldChanged"/>
+                </property>
+                <property name="columns" fullname="KubeDrop::Engine::columns" href="kubedrop-engine.html#columns-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Fixed column count of the playfield (10)">
+                    <getter name="columns"/>
+                </property>
+                <property name="elapsedMs" fullname="KubeDrop::Engine::elapsedMs" href="kubedrop-engine.html#elapsedMs-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Active play duration in milliseconds (paused during State::Paused)">
+                    <getter name="elapsedMs"/>
+                    <notifier name="elapsedMsChanged"/>
+                </property>
+                <property name="holdPiece" fullname="KubeDrop::Engine::holdPiece" href="kubedrop-engine.html#holdPiece-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Numeric PieceType identifier stored in the Hold slot (0 when empty)">
+                    <getter name="holdPiece"/>
+                    <notifier name="holdPieceChanged"/>
+                </property>
+                <property name="level" fullname="KubeDrop::Engine::level" href="kubedrop-engine.html#level-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Current speed level, starting at 1 and advancing every linesPerLevel lines">
+                    <getter name="level"/>
+                    <notifier name="levelChanged"/>
+                </property>
+                <property name="lines" fullname="KubeDrop::Engine::lines" href="kubedrop-engine.html#lines-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Total lines cleared during the current round">
+                    <getter name="lines"/>
+                    <notifier name="linesChanged"/>
+                </property>
+                <property name="mode" fullname="KubeDrop::Engine::mode" href="kubedrop-engine.html#mode-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Active game mode (Endless or Sprint40)">
+                    <getter name="mode"/>
+                    <notifier name="modeChanged"/>
+                </property>
+                <property name="nextPiece" fullname="KubeDrop::Engine::nextPiece" href="kubedrop-engine.html#nextPiece-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Numeric PieceType identifier (1..7, or 0 when idle) of the upcoming piece">
+                    <getter name="nextPiece"/>
+                    <notifier name="nextPieceChanged"/>
+                </property>
+                <property name="pulseAvailable" fullname="KubeDrop::Engine::pulseAvailable" href="kubedrop-engine.html#pulseAvailable-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="True when Gravity Pulse is fully charged, play is active, and at least one gap exists">
+                    <getter name="pulseAvailable"/>
+                    <notifier name="pulseChanged"/>
+                </property>
+                <property name="pulseCharge" fullname="KubeDrop::Engine::pulseCharge" href="kubedrop-engine.html#pulseCharge-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Current Gravity Pulse meter charge from 0 up to pulseTarget">
+                    <getter name="pulseCharge"/>
+                    <notifier name="pulseChanged"/>
+                </property>
+                <property name="pulseReady" fullname="KubeDrop::Engine::pulseReady" href="kubedrop-engine.html#pulseReady-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="True when pulseCharge has reached pulseTarget">
+                    <getter name="pulseReady"/>
+                    <notifier name="pulseChanged"/>
+                </property>
+                <property name="pulseTarget" fullname="KubeDrop::Engine::pulseTarget" href="kubedrop-engine.html#pulseTarget-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Number of cleared lines required to fully charge Gravity Pulse (default 4)">
+                    <getter name="pulseTarget"/>
+                </property>
+                <property name="rows" fullname="KubeDrop::Engine::rows" href="kubedrop-engine.html#rows-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Fixed row count of the playfield (20)">
+                    <getter name="rows"/>
+                </property>
+                <property name="score" fullname="KubeDrop::Engine::score" href="kubedrop-engine.html#score-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Current round score including drop, clear, combo, and Gravity Pulse bonuses">
+                    <getter name="score"/>
+                    <notifier name="scoreChanged"/>
+                </property>
+                <property name="sprintTargetLines" fullname="KubeDrop::Engine::sprintTargetLines" href="kubedrop-engine.html#sprintTargetLines-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Target line count required to win Sprint40 mode (default 40)">
+                    <getter name="sprintTargetLines"/>
+                </property>
+                <property name="state" fullname="KubeDrop::Engine::state" href="kubedrop-engine.html#state-prop" status="active" access="public" location="Engine.h" documented="true" writable="false" brief="Current lifecycle state of the active round">
+                    <getter name="state"/>
+                    <notifier name="stateChanged"/>
+                </property>
+            </class>
+        </namespace>
+        <module name="KubeDrop" href="kubedrop-module.html" status="active" location="kubedrop.qdoc" documented="true" seen="true" title="KubeDrop C++ Classes" brief="Core C++20 rules, Qt list model, QML engine controller, and procedural sprite provider"/>
+    </namespace>
+</INDEX>

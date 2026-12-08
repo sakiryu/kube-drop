@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+<!-- Engine.cpp -->
+  <meta name="description" content="Single QML-exposed controller driving the KubeDrop simulation loop.">
+  <title>Engine Class | KubeDrop Developer Tutorial 1.0.0</title>
+  <link rel="stylesheet" type="text/css" href="style/kubedrop.css" />
+</head>
+<body>
+<header class="kd-topbar">
+  <div class="kd-topbar-inner">
+    <a class="kd-brand" href="index.html">
+      <span class="kd-brand-badge">FELGO 4 &middot; QT 6 &middot; C++20</span>
+      <span class="kd-brand-title">KubeDrop Documentation</span>
+    </a>
+    <nav class="kd-nav">
+      <a href="index.html">Tutorial</a>
+      <a href="index.html#architecture-overview">Architecture</a>
+      <a href="kubedrop-module.html">C++ API Reference</a>
+    </nav>
+  </div>
+</header>
+<div class="navigationbar">
+  <ul>
+<li><a href="index.html">KubeDrop Developer Tutorial</a></li>
+<li><a href="kubedrop-module.html" translate="no">C++ Classes</a></li>
+<li>Engine</li>
+  </ul>
+</div>
+<main class="context">
+<div class="sidebar">
+<div class="toc">
+<h3 id="toc">Contents</h3>
+<ul>
+<li class="level1"><a href="#public-types">Public Types</a></li>
+<li class="level1"><a href="#properties">Properties</a></li>
+<li class="level1"><a href="#public-functions">Public Functions</a></li>
+<li class="level1"><a href="#signals">Signals</a></li>
+<li class="level1"><a href="#details">Detailed Description</a></li>
+</ul>
+</div>
+<div class="sidebar-content" id="sidebar-content"></div></div>
+<h1 class="title" translate="no">Engine Class</h1>
+<span class="small-subtitle" translate="no">class <a href="kubedrop-module.html" translate="no">KubeDrop</a>::Engine</span>
+<!-- $$$Engine-brief -->
+<p>Single QML-exposed controller driving the KubeDrop simulation loop. <a href="#details">More...</a></p>
+<!-- @@@Engine -->
+<div class="table"><table class="alignedsummary requisites" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> Header:</td><td class="memItemRight bottomAlign"> <code translate="no">#include &lt;Engine.h&gt;</code></td></tr>
+</table></div>
+<ul>
+<li><a href="kubedrop-engine-members.html">List of all members, including inherited members</a></li>
+</ul>
+<h2 id="public-types">Public Types</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> struct </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine-config.html" translate="no">Config</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> enum class </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#Mode-enum" translate="no">Mode</a></b> { Endless, Sprint40 }</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#PieceGenerator-typedef" translate="no">PieceGenerator</a></b></td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> enum class </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#State-enum" translate="no">State</a></b> { Idle, Playing, Paused, LineClearing, Over, Victory }</td></tr>
+</table></div>
+<h2 id="properties">Properties</h2>
+<div class="table"><table class="propsummary" translate="no">
+<tr><td class="topAlign"><ul>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#boardModel-prop" translate="no">boardModel</a></b> : KubeDrop::BoardModel* const</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#canHold-prop" translate="no">canHold</a></b> : const bool</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#columns-prop" translate="no">columns</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#elapsedMs-prop" translate="no">elapsedMs</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#holdPiece-prop" translate="no">holdPiece</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#level-prop" translate="no">level</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#lines-prop" translate="no">lines</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#mode-prop" translate="no">mode</a></b> : const Mode</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#nextPiece-prop" translate="no">nextPiece</a></b> : const int</li>
+</ul></td><td class="topAlign"><ul>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#pulseAvailable-prop" translate="no">pulseAvailable</a></b> : const bool</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#pulseCharge-prop" translate="no">pulseCharge</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseReady</a></b> : const bool</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#pulseTarget-prop" translate="no">pulseTarget</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#rows-prop" translate="no">rows</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#score-prop" translate="no">score</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#sprintTargetLines-prop" translate="no">sprintTargetLines</a></b> : const int</li>
+<li class="fn" translate="no"><b><a href="kubedrop-engine.html#state-prop" translate="no">state</a></b> : const State</li>
+</ul>
+</td></tr>
+</table></div>
+<h2 id="public-functions">Public Functions</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> KubeDrop::BoardModel *</td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#boardModel-prop" translate="no">boardModel</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#canHold-prop" translate="no">canHold</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#columns-prop" translate="no">columns</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#elapsedMs-prop" translate="no">elapsedMs</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#hardDrop" translate="no">hardDrop</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#hold" translate="no">hold</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#holdPiece-prop" translate="no">holdPiece</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#level-prop" translate="no">level</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#lines-prop" translate="no">lines</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> KubeDrop::Engine::Mode </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#mode-prop" translate="no">mode</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#moveLeft" translate="no">moveLeft</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#moveRight" translate="no">moveRight</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#nextPiece-prop" translate="no">nextPiece</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseAvailable-prop" translate="no">pulseAvailable</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseCharge-prop" translate="no">pulseCharge</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseReady</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseTarget-prop" translate="no">pulseTarget</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#restart" translate="no">restart</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#rotateClockwise" translate="no">rotateClockwise</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#rotateCounterClockwise" translate="no">rotateCounterClockwise</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#rows-prop" translate="no">rows</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#score-prop" translate="no">score</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#setPaused" translate="no">setPaused</a></b>(bool <i>paused</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#setPieceGenerator" translate="no">setPieceGenerator</a></b>(KubeDrop::Engine::PieceGenerator <i>generator</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#setSeed" translate="no">setSeed</a></b>(uint32_t <i>seed</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#softDrop" translate="no">softDrop</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> int </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#sprintTargetLines-prop" translate="no">sprintTargetLines</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#start" translate="no">start</a></b>(KubeDrop::Engine::Mode <i>mode</i> = Mode::Endless)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> KubeDrop::Engine::State </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#state-prop" translate="no">state</a></b>() const</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#stop" translate="no">stop</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#togglePause" translate="no">togglePause</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> bool </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#triggerPulse" translate="no">triggerPulse</a></b>()</td></tr>
+</table></div>
+<h2 id="signals">Signals</h2>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#canHold-prop" translate="no">canHoldChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#elapsedMs-prop" translate="no">elapsedMsChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#ended" translate="no">ended</a></b>(int <i>finalScore</i>, int <i>totalLines</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#holdPiece-prop" translate="no">holdPieceChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#level-prop" translate="no">levelChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#levelUp" translate="no">levelUp</a></b>(int <i>newLevel</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#lines-prop" translate="no">linesChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#linesCleared" translate="no">linesCleared</a></b>(int <i>count</i>, int <i>combo</i>, bool <i>fromPulse</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#mode-prop" translate="no">modeChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#nextPiece-prop" translate="no">nextPieceChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pieceLocked" translate="no">pieceLocked</a></b>(int <i>dropDistance</i>, bool <i>hardDropped</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pieceMoved" translate="no">pieceMoved</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pieceRotated" translate="no">pieceRotated</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#pulseTriggered" translate="no">pulseTriggered</a></b>(int <i>cascadeLines</i>)</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#score-prop" translate="no">scoreChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#state-prop" translate="no">stateChanged</a></b>()</td></tr>
+<tr><td class="memItemLeft rightAlign topAlign"> void </td><td class="memItemRight bottomAlign"><b><a href="kubedrop-engine.html#won" translate="no">won</a></b>(int <i>elapsedMs</i>)</td></tr>
+</table></div>
+<!-- $$$Engine-description -->
+<div class="descr">
+<h2 id="details">Detailed Description</h2>
+<p>Engine coordinates the 7-bag piece generator, SRS rotation with wall kicks, lock delay, gravity timing, Hold/Next slots, Gravity Pulse cascades, scoring, and Endless/Sprint40 modes. QML interacts exclusively through its properties, invokable actions, and feedback signals.</p>
+</div>
+<!-- @@@Engine -->
+<div class="types">
+<h2>Member Type Documentation</h2>
+<!-- $$$Mode$$$Endless$$$Sprint40 -->
+<h3 class="fn" translate="no" id="Mode-enum">enum class Engine::<span class="name">Mode</span></h3>
+<p>Selects the scoring and completion rules for a round.</p>
+<div class="table"><table class="valuelist"><tr valign="top" class="odd"><th class="tblConst">Constant</th><th class="tblval">Value</th><th class="tbldscr">Description</th></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::Mode::Endless</code></td><td class="topAlign tblval"><code translate="no">0</code></td><td class="topAlign">Play indefinitely for the highest score.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::Mode::Sprint40</code></td><td class="topAlign tblval"><code translate="no">1</code></td><td class="topAlign">Clear 40 lines as quickly as possible.</td></tr>
+</table></div>
+<!-- @@@Mode -->
+<!-- $$$PieceGenerator -->
+<h3 class="fn" translate="no" id="PieceGenerator-typedef"><code class="details extra" translate="no">[alias]</code> Engine::<span class="name">PieceGenerator</span></h3>
+<p>Callback returning the next <code translate="no">PieceType</code> to enqueue in place of the 7-bag randomizer.</p>
+<p>Pass a generator to <a href="kubedrop-engine.html#setPieceGenerator" translate="no">setPieceGenerator</a>() to drive deterministic piece sequences in tests, or pass an empty function to restore the standard shuffled 7-bag.</p>
+<!-- @@@PieceGenerator -->
+<!-- $$$State$$$Idle$$$Playing$$$Paused$$$LineClearing$$$Over$$$Victory -->
+<h3 class="fn" translate="no" id="State-enum">enum class Engine::<span class="name">State</span></h3>
+<p>Represents the current lifecycle phase of a round.</p>
+<div class="table"><table class="valuelist"><tr valign="top" class="odd"><th class="tblConst">Constant</th><th class="tblval">Value</th><th class="tbldscr">Description</th></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::Idle</code></td><td class="topAlign tblval"><code translate="no">0</code></td><td class="topAlign">No round is active.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::Playing</code></td><td class="topAlign tblval"><code translate="no">1</code></td><td class="topAlign">A piece is actively falling and accepting input.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::Paused</code></td><td class="topAlign tblval"><code translate="no">2</code></td><td class="topAlign">Timers and input are suspended.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::LineClearing</code></td><td class="topAlign tblval"><code translate="no">3</code></td><td class="topAlign">Full rows are briefly flashing before collapsing.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::Over</code></td><td class="topAlign tblval"><code translate="no">4</code></td><td class="topAlign">The stack reached the top boundary.</td></tr>
+<tr><td class="topAlign"><code translate="no">KubeDrop::Engine::State::Victory</code></td><td class="topAlign tblval"><code translate="no">5</code></td><td class="topAlign">The Sprint40 target was reached.</td></tr>
+</table></div>
+<!-- @@@State -->
+</div>
+<div class="prop">
+<h2>Property Documentation</h2>
+<!-- $$$boardModel-prop$$$boardModel -->
+<h3 class="fn" translate="no" id="boardModel-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">boardModel</span> : <span class="type"><a href="kubedrop-boardmodel.html" translate="no">KubeDrop::BoardModel</a></span>* const</h3>
+<p>This property holds the 200-cell QAbstractListModel exposed to QML for rendering the playfield.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> KubeDrop::BoardModel *</td><td class="memItemRight bottomAlign"><span class="name"><b>boardModel</b></span>() const</td></tr>
+</table></div>
+<!-- @@@boardModel -->
+<!-- $$$canHold-prop$$$canHold$$$canHoldChanged -->
+<h3 class="fn" translate="no" id="canHold-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">canHold</span> : const <span class="type">bool</span></h3>
+<p>This property holds whether the Hold slot can still be used before the current piece locks.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> bool </td><td class="memItemRight bottomAlign"><span class="name"><b>canHold</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>canHoldChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@canHold -->
+<!-- $$$columns-prop$$$columns -->
+<h3 class="fn" translate="no" id="columns-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">columns</span> : const <span class="type">int</span></h3>
+<p>Fixed column count of the playfield (10).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>columns</b></span>() const</td></tr>
+</table></div>
+<!-- @@@columns -->
+<!-- $$$elapsedMs-prop$$$elapsedMs$$$elapsedMsChanged -->
+<h3 class="fn" translate="no" id="elapsedMs-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">elapsedMs</span> : const <span class="type">int</span></h3>
+<p>Active play duration in milliseconds (paused during <code translate="no">State::Paused</code>).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>elapsedMs</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>elapsedMsChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@elapsedMs -->
+<!-- $$$holdPiece-prop$$$holdPiece$$$holdPieceChanged -->
+<h3 class="fn" translate="no" id="holdPiece-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">holdPiece</span> : const <span class="type">int</span></h3>
+<p>Numeric PieceType identifier stored in the Hold slot (<code translate="no">0</code> when empty).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>holdPiece</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>holdPieceChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@holdPiece -->
+<!-- $$$level-prop$$$level$$$levelChanged -->
+<h3 class="fn" translate="no" id="level-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">level</span> : const <span class="type">int</span></h3>
+<p>Current speed level, starting at 1 and advancing every <code translate="no">linesPerLevel</code> lines.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>level</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>levelChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@level -->
+<!-- $$$lines-prop$$$lines$$$linesChanged -->
+<h3 class="fn" translate="no" id="lines-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">lines</span> : const <span class="type">int</span></h3>
+<p>Total lines cleared during the current round.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>lines</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>linesChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@lines -->
+<!-- $$$mode-prop$$$mode$$$modeChanged -->
+<h3 class="fn" translate="no" id="mode-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">mode</span> : const <span class="type"><a href="kubedrop-engine.html#Mode-enum" translate="no">Mode</a></span></h3>
+<p>Active game mode (<code translate="no">Endless</code> or <code translate="no">Sprint40</code>).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> KubeDrop::Engine::Mode </td><td class="memItemRight bottomAlign"><span class="name"><b>mode</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>modeChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@mode -->
+<!-- $$$nextPiece-prop$$$nextPiece$$$nextPieceChanged -->
+<h3 class="fn" translate="no" id="nextPiece-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">nextPiece</span> : const <span class="type">int</span></h3>
+<p>Numeric PieceType identifier (<code translate="no">1..7</code>, or <code translate="no">0</code> when idle) of the upcoming piece.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>nextPiece</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>nextPieceChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@nextPiece -->
+<!-- $$$pulseAvailable-prop$$$pulseAvailable$$$pulseChanged -->
+<h3 class="fn" translate="no" id="pulseAvailable-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">pulseAvailable</span> : const <span class="type">bool</span></h3>
+<p><code translate="no">true</code> when Gravity Pulse is fully charged, play is active, and at least one gap exists.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> bool </td><td class="memItemRight bottomAlign"><span class="name"><b>pulseAvailable</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseChanged</a></b></span>()</td></tr>
+</table></div>
+<!-- @@@pulseAvailable -->
+<!-- $$$pulseCharge-prop$$$pulseCharge$$$pulseChanged -->
+<h3 class="fn" translate="no" id="pulseCharge-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">pulseCharge</span> : const <span class="type">int</span></h3>
+<p>Current Gravity Pulse meter charge from <code translate="no">0</code> up to <a href="kubedrop-engine.html#pulseTarget-prop" translate="no">pulseTarget</a>.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>pulseCharge</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b><a href="kubedrop-engine.html#pulseReady-prop" translate="no">pulseChanged</a></b></span>()</td></tr>
+</table></div>
+<!-- @@@pulseCharge -->
+<!-- $$$pulseReady-prop$$$pulseReady$$$pulseChanged -->
+<h3 class="fn" translate="no" id="pulseReady-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">pulseReady</span> : const <span class="type">bool</span></h3>
+<p><code translate="no">true</code> when <a href="kubedrop-engine.html#pulseCharge-prop" translate="no">pulseCharge</a> has reached <a href="kubedrop-engine.html#pulseTarget-prop" translate="no">pulseTarget</a>.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> bool </td><td class="memItemRight bottomAlign"><span class="name"><b>pulseReady</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>pulseChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@pulseReady -->
+<!-- $$$pulseTarget-prop$$$pulseTarget -->
+<h3 class="fn" translate="no" id="pulseTarget-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">pulseTarget</span> : const <span class="type">int</span></h3>
+<p>Number of cleared lines required to fully charge Gravity Pulse (default 4).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>pulseTarget</b></span>() const</td></tr>
+</table></div>
+<!-- @@@pulseTarget -->
+<!-- $$$rows-prop$$$rows -->
+<h3 class="fn" translate="no" id="rows-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">rows</span> : const <span class="type">int</span></h3>
+<p>Fixed row count of the playfield (20).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>rows</b></span>() const</td></tr>
+</table></div>
+<!-- @@@rows -->
+<!-- $$$score-prop$$$score$$$scoreChanged -->
+<h3 class="fn" translate="no" id="score-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">score</span> : const <span class="type">int</span></h3>
+<p>Current round score including drop, clear, combo, and Gravity Pulse bonuses.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>score</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>scoreChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@score -->
+<!-- $$$sprintTargetLines-prop$$$sprintTargetLines -->
+<h3 class="fn" translate="no" id="sprintTargetLines-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">sprintTargetLines</span> : const <span class="type">int</span></h3>
+<p>Target line count required to win <code translate="no">Sprint40</code> mode (default 40).</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> int </td><td class="memItemRight bottomAlign"><span class="name"><b>sprintTargetLines</b></span>() const</td></tr>
+</table></div>
+<!-- @@@sprintTargetLines -->
+<!-- $$$state-prop$$$state$$$stateChanged -->
+<h3 class="fn" translate="no" id="state-prop"><code class="details extra" translate="no">[read-only]</code> <span class="name">state</span> : const <span class="type"><a href="kubedrop-engine.html#State-enum" translate="no">State</a></span></h3>
+<p>Current lifecycle state of the active round.</p>
+<p><b>Access functions:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> KubeDrop::Engine::State </td><td class="memItemRight bottomAlign"><span class="name"><b>state</b></span>() const</td></tr>
+</table></div>
+<p><b>Notifier signal:</b></p>
+<div class="table"><table class="alignedsummary" translate="no">
+<tr><td class="memItemLeft topAlign rightAlign"> void </td><td class="memItemRight bottomAlign"><span class="name"><b>stateChanged</b></span>()</td></tr>
+</table></div>
+<!-- @@@state -->
+</div>
+<div class="func">
+<h2>Member Function Documentation</h2>
+<!-- $$$ended[overload1]$$$endedintint -->
+<h3 class="fn" translate="no" id="ended"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">ended</span>(<span class="type">int</span> <i>finalScore</i>, <span class="type">int</span> <i>totalLines</i>)</h3>
+<p>Emitted on top-out with the round's <i translate="no">finalScore</i> and <i translate="no">totalLines</i> cleared.</p>
+<!-- @@@ended -->
+<!-- $$$hardDrop[overload1]$$$hardDrop -->
+<h3 class="fn" translate="no" id="hardDrop"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">hardDrop</span>()</h3>
+<p>Instantly drops the active piece to its ghost landing row, awards 2 points per cell dropped, and locks it immediately.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@hardDrop -->
+<!-- $$$hold[overload1]$$$hold -->
+<h3 class="fn" translate="no" id="hold"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">hold</span>()</h3>
+<p>Swaps the active piece with the Hold slot (allowed once per locked piece). Returns <code translate="no">true</code> if the swap succeeded.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@hold -->
+<!-- $$$levelUp[overload1]$$$levelUpint -->
+<h3 class="fn" translate="no" id="levelUp"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">levelUp</span>(<span class="type">int</span> <i>newLevel</i>)</h3>
+<p>Emitted when clearing lines advances the speed level to <i translate="no">newLevel</i>.</p>
+<!-- @@@levelUp -->
+<!-- $$$linesCleared[overload1]$$$linesClearedintintbool -->
+<h3 class="fn" translate="no" id="linesCleared"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">linesCleared</span>(<span class="type">int</span> <i>count</i>, <span class="type">int</span> <i>combo</i>, <span class="type">bool</span> <i>fromPulse</i>)</h3>
+<p>Emitted as <i translate="no">count</i> rows begin their clear flash at streak <i translate="no">combo</i>. <i translate="no">fromPulse</i> is <code translate="no">true</code> when triggered by a Gravity Pulse cascade.</p>
+<!-- @@@linesCleared -->
+<!-- $$$moveLeft[overload1]$$$moveLeft -->
+<h3 class="fn" translate="no" id="moveLeft"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">moveLeft</span>()</h3>
+<p>Moves the active piece one column left if possible. Returns <code translate="no">true</code> on success.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@moveLeft -->
+<!-- $$$moveRight[overload1]$$$moveRight -->
+<h3 class="fn" translate="no" id="moveRight"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">moveRight</span>()</h3>
+<p>Moves the active piece one column right if possible. Returns <code translate="no">true</code> on success.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@moveRight -->
+<!-- $$$pieceLocked[overload1]$$$pieceLockedintbool -->
+<h3 class="fn" translate="no" id="pieceLocked"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">pieceLocked</span>(<span class="type">int</span> <i>dropDistance</i>, <span class="type">bool</span> <i>hardDropped</i>)</h3>
+<p>Emitted when the active piece locks into the board after dropping <i translate="no">dropDistance</i> rows. <i translate="no">hardDropped</i> is <code translate="no">true</code> when triggered by <a href="kubedrop-engine.html#hardDrop" translate="no">hardDrop</a>().</p>
+<!-- @@@pieceLocked -->
+<!-- $$$pieceMoved[overload1]$$$pieceMoved -->
+<h3 class="fn" translate="no" id="pieceMoved"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">pieceMoved</span>()</h3>
+<p>Emitted after the active piece moves horizontally or swaps via <a href="kubedrop-engine.html#hold" translate="no">hold</a>().</p>
+<!-- @@@pieceMoved -->
+<!-- $$$pieceRotated[overload1]$$$pieceRotated -->
+<h3 class="fn" translate="no" id="pieceRotated"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">pieceRotated</span>()</h3>
+<p>Emitted after the active piece rotates clockwise or counter-clockwise.</p>
+<!-- @@@pieceRotated -->
+<!-- $$$pulseTriggered[overload1]$$$pulseTriggeredint -->
+<h3 class="fn" translate="no" id="pulseTriggered"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">pulseTriggered</span>(<span class="type">int</span> <i>cascadeLines</i>)</h3>
+<p>Emitted when Gravity Pulse fires, reporting the number of complete rows (<i translate="no">cascadeLines</i>) formed by the cascade.</p>
+<!-- @@@pulseTriggered -->
+<!-- $$$restart[overload1]$$$restart -->
+<h3 class="fn" translate="no" id="restart"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">restart</span>()</h3>
+<p>Restarts the current round using the currently selected mode.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@restart -->
+<!-- $$$rotateClockwise[overload1]$$$rotateClockwise -->
+<h3 class="fn" translate="no" id="rotateClockwise"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">rotateClockwise</span>()</h3>
+<p>Rotates the active piece 90 degrees clockwise using SRS wall kicks. Returns <code translate="no">true</code> if the rotation succeeded.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@rotateClockwise -->
+<!-- $$$rotateCounterClockwise[overload1]$$$rotateCounterClockwise -->
+<h3 class="fn" translate="no" id="rotateCounterClockwise"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">rotateCounterClockwise</span>()</h3>
+<p>Rotates the active piece 90 degrees counter-clockwise using SRS wall kicks. Returns <code translate="no">true</code> if the rotation succeeded.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@rotateCounterClockwise -->
+<!-- $$$setPaused[overload1]$$$setPausedbool -->
+<h3 class="fn" translate="no" id="setPaused"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">setPaused</span>(<span class="type">bool</span> <i>paused</i>)</h3>
+<p>Pauses (<i translate="no">paused</i> is <code translate="no">true</code>) or resumes (<i translate="no">paused</i> is <code translate="no">false</code>) the active round while preserving remaining gravity, lock, and stopwatch durations.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@setPaused -->
+<!-- $$$setPieceGenerator[overload1]$$$setPieceGeneratorKubeDrop::Engine::PieceGenerator -->
+<h3 class="fn" translate="no" id="setPieceGenerator"><span class="type">void</span> Engine::<span class="name">setPieceGenerator</span>(<span class="type"><a href="kubedrop-engine.html#PieceGenerator-typedef" translate="no">KubeDrop::Engine::PieceGenerator</a></span> <i>generator</i>)</h3>
+<p>Overrides the default 7-bag generator with a custom <i translate="no">generator</i> callback (pass an empty function to restore standard 7-bag spawns).</p>
+<!-- @@@setPieceGenerator -->
+<!-- $$$setSeed[overload1]$$$setSeeduint32_t -->
+<h3 class="fn" translate="no" id="setSeed"><span class="type">void</span> Engine::<span class="name">setSeed</span>(<span class="type">uint32_t</span> <i>seed</i>)</h3>
+<p>Seeds the internal 7-bag generator with <i translate="no">seed</i> for deterministic testing.</p>
+<!-- @@@setSeed -->
+<!-- $$$softDrop[overload1]$$$softDrop -->
+<h3 class="fn" translate="no" id="softDrop"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">softDrop</span>()</h3>
+<p>Advances the active piece one row downward, awarding 1 point on success. Returns <code translate="no">true</code> if the piece moved down.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@softDrop -->
+<!-- $$$start[overload1]$$$startKubeDrop::Engine::Mode -->
+<h3 class="fn" translate="no" id="start"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">start</span>(<span class="type"><a href="kubedrop-engine.html#Mode-enum" translate="no">KubeDrop::Engine::Mode</a></span> <i>mode</i> = Mode::Endless)</h3>
+<p>Starts a fresh round in <i translate="no">mode</i>, clearing the board, resetting stats and timers, and spawning the initial piece from a freshly shuffled 7-bag.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@start -->
+<!-- $$$stop[overload1]$$$stop -->
+<h3 class="fn" translate="no" id="stop"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">stop</span>()</h3>
+<p>Aborts the current round, resets all board and session state, and returns the engine to <a href="kubedrop-engine.html#State-enum" translate="no">State::Idle</a>.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@stop -->
+<!-- $$$togglePause[overload1]$$$togglePause -->
+<h3 class="fn" translate="no" id="togglePause"><code class="details extra" translate="no">[invokable]</code> <span class="type">void</span> Engine::<span class="name">togglePause</span>()</h3>
+<p>Toggles between active play (including an in-progress line clear) and <a href="kubedrop-engine.html#State-enum" translate="no">State::Paused</a>.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@togglePause -->
+<!-- $$$triggerPulse[overload1]$$$triggerPulse -->
+<h3 class="fn" translate="no" id="triggerPulse"><code class="details extra" translate="no">[invokable]</code> <span class="type">bool</span> Engine::<span class="name">triggerPulse</span>()</h3>
+<p>Fires the Gravity Pulse when fully charged and the board contains at least one gap below a locked block. Collapses all floating blocks straight down and triggers cascade line clears (with bonus points) if any rows fill. Returns <code translate="no">true</code> if the pulse fired.</p>
+<div class="admonition note"><p><b>Note: </b>This function can be invoked via the meta-object system and from QML. See Q_INVOKABLE.</p>
+</div><!-- @@@triggerPulse -->
+<!-- $$$won[overload1]$$$wonint -->
+<h3 class="fn" translate="no" id="won"><code class="details extra" translate="no">[signal]</code> <span class="type">void</span> Engine::<span class="name">won</span>(<span class="type">int</span> <i>elapsedMs</i>)</h3>
+<p>Emitted on <code translate="no">Sprint40</code> completion with the winning <i translate="no">elapsedMs</i> time.</p>
+<!-- @@@won -->
+</div>
+</main>
+<footer class="kd-footer">
+  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc
+</footer>
+</body>
+</html>
