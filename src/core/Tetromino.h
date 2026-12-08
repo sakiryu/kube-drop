@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
 
 namespace KubeDrop {
@@ -17,8 +16,15 @@ struct CellOffset
     int y = 0;
 };
 
+// Relative horizontal/vertical nudge (+dx right, +dy down) tried during SRS rotation.
+struct KickDelta
+{
+    int dx = 0;
+    int dy = 0;
+};
+
 using ShapeCells = std::array<CellOffset, 4>;
-using KickOffsets = std::array<CellOffset, 5>;
+using KickOffsets = std::array<KickDelta, 5>;
 
 struct PieceState
 {
@@ -28,6 +34,16 @@ struct PieceState
     int y = 0;
 };
 
+inline constexpr std::array<PieceType, PieceTypeCount> AllPieceTypes = {
+    PieceType::I, PieceType::O, PieceType::T, PieceType::S,
+    PieceType::Z, PieceType::J, PieceType::L,
+};
+
+constexpr int pieceId(PieceType type) noexcept
+{
+    return static_cast<int>(type);
+}
+
 constexpr int normalizeRotation(int rotation) noexcept
 {
     return ((rotation % RotationCount) + RotationCount) % RotationCount;
@@ -36,6 +52,7 @@ constexpr int normalizeRotation(int rotation) noexcept
 // Returns the four local SRS cell offsets for type at rotation (0..3) in +y-down coordinates.
 constexpr ShapeCells pieceShape(PieceType type, int rotation) noexcept
 {
+    // Orientations per piece: 0 = spawn, 1 = 90 CW, 2 = 180, 3 = 90 CCW.
     constexpr std::array<std::array<ShapeCells, RotationCount>, PieceTypeCount> Shapes = {{
         // I
         {{
@@ -88,12 +105,11 @@ constexpr ShapeCells pieceShape(PieceType type, int rotation) noexcept
         }},
     }};
 
-    const int index = static_cast<int>(type) - 1;
+    const int index = pieceId(type) - 1;
     if (index < 0 || index >= PieceTypeCount) {
         return {};
     }
-    return Shapes[static_cast<std::size_t>(index)]
-                 [static_cast<std::size_t>(normalizeRotation(rotation))];
+    return Shapes[index][normalizeRotation(rotation)];
 }
 
 // Returns the four absolute board coordinates occupied by piece.
@@ -110,15 +126,17 @@ constexpr ShapeCells pieceCells(const PieceState &piece) noexcept
 // Returns the default top-center spawn state for a 10-column board.
 constexpr PieceState spawnPiece(PieceType type) noexcept
 {
+    constexpr int SpawnColumn = 3;
+    // I's spawn cells sit at local y = 1, so y = -1 places them flush on board row 0.
     const int spawnY = (type == PieceType::I) ? -1 : 0;
-    return PieceState{type, 0, 3, spawnY};
+    return PieceState{type, 0, SpawnColumn, spawnY};
 }
 
-// Returns the five SRS wall-kick candidate offsets for rotating type from fromRotation to
-// toRotation.
+// Returns the five SRS wall-kick candidate nudges (+dx right, +dy down) tried in order
+// when rotating type from fromRotation to toRotation (states: 0=spawn, 1=90 CW, 2=180, 3=90 CCW).
 constexpr KickOffsets wallKicks(PieceType type, int fromRotation, int toRotation) noexcept
 {
-    constexpr KickOffsets NoKick = {{{0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}}};
+    constexpr KickOffsets NoKick{};
     if (type == PieceType::None || type == PieceType::O) {
         return NoKick;
     }
@@ -128,32 +146,56 @@ constexpr KickOffsets wallKicks(PieceType type, int fromRotation, int toRotation
 
     if (type == PieceType::I) {
         if ((from == 0 && to == 1) || (from == 3 && to == 2)) {
-            return {{{0, 0}, {-2, 0}, {1, 0}, {-2, 1}, {1, -2}}};
+            return KickOffsets{{
+                {.dx = 0, .dy = 0},  {.dx = -2, .dy = 0}, {.dx = 1, .dy = 0},
+                {.dx = -2, .dy = 1}, {.dx = 1, .dy = -2},
+            }};
         }
         if ((from == 1 && to == 0) || (from == 2 && to == 3)) {
-            return {{{0, 0}, {2, 0}, {-1, 0}, {2, -1}, {-1, 2}}};
+            return KickOffsets{{
+                {.dx = 0, .dy = 0},  {.dx = 2, .dy = 0},  {.dx = -1, .dy = 0},
+                {.dx = 2, .dy = -1}, {.dx = -1, .dy = 2},
+            }};
         }
         if ((from == 1 && to == 2) || (from == 0 && to == 3)) {
-            return {{{0, 0}, {-1, 0}, {2, 0}, {-1, -2}, {2, 1}}};
+            return KickOffsets{{
+                {.dx = 0, .dy = 0},   {.dx = -1, .dy = 0}, {.dx = 2, .dy = 0},
+                {.dx = -1, .dy = -2}, {.dx = 2, .dy = 1},
+            }};
         }
         if ((from == 2 && to == 1) || (from == 3 && to == 0)) {
-            return {{{0, 0}, {1, 0}, {-2, 0}, {1, 2}, {-2, -1}}};
+            return KickOffsets{{
+                {.dx = 0, .dy = 0}, {.dx = 1, .dy = 0},   {.dx = -2, .dy = 0},
+                {.dx = 1, .dy = 2}, {.dx = -2, .dy = -1},
+            }};
         }
         return NoKick;
     }
 
     // J, L, S, T, Z pieces share the standard 3x3 SRS kick table.
     if ((from == 0 && to == 1) || (from == 2 && to == 1)) {
-        return {{{0, 0}, {-1, 0}, {-1, -1}, {0, 2}, {-1, 2}}};
+        return KickOffsets{{
+            {.dx = 0, .dy = 0}, {.dx = -1, .dy = 0}, {.dx = -1, .dy = -1},
+            {.dx = 0, .dy = 2}, {.dx = -1, .dy = 2},
+        }};
     }
     if ((from == 1 && to == 0) || (from == 1 && to == 2)) {
-        return {{{0, 0}, {1, 0}, {1, 1}, {0, -2}, {1, -2}}};
+        return KickOffsets{{
+            {.dx = 0, .dy = 0},  {.dx = 1, .dy = 0},  {.dx = 1, .dy = 1},
+            {.dx = 0, .dy = -2}, {.dx = 1, .dy = -2},
+        }};
     }
     if ((from == 2 && to == 3) || (from == 0 && to == 3)) {
-        return {{{0, 0}, {1, 0}, {1, -1}, {0, 2}, {1, 2}}};
+        return KickOffsets{{
+            {.dx = 0, .dy = 0}, {.dx = 1, .dy = 0}, {.dx = 1, .dy = -1},
+            {.dx = 0, .dy = 2}, {.dx = 1, .dy = 2},
+        }};
     }
     if ((from == 3 && to == 2) || (from == 3 && to == 0)) {
-        return {{{0, 0}, {-1, 0}, {-1, 1}, {0, -2}, {-1, -2}}};
+        return KickOffsets{{
+            {.dx = 0, .dy = 0},  {.dx = -1, .dy = 0},  {.dx = -1, .dy = 1},
+            {.dx = 0, .dy = -2}, {.dx = -1, .dy = -2},
+        }};
     }
 
     return NoKick;

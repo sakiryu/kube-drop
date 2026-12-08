@@ -33,8 +33,7 @@ void TestCore::normalizeRotationHandlesNegativeAndWrap()
 void TestCore::allShapesHaveFourUniqueCellsAndFitAtSpawn()
 {
     Board board;
-    for (int i = 1; i <= PieceTypeCount; ++i) {
-        const auto type = static_cast<PieceType>(i);
+    for (PieceType type : AllPieceTypes) {
         QVERIFY(board.canPlace(spawnPiece(type)));
 
         for (int rot = 0; rot < RotationCount; ++rot) {
@@ -59,8 +58,8 @@ void TestCore::srsWallKicksAreSymmetric()
             const KickOffsets forward = wallKicks(type, from, to);
             const KickOffsets reverse = wallKicks(type, to, from);
             for (std::size_t i = 0; i < forward.size(); ++i) {
-                QCOMPARE(forward[i].x, -reverse[i].x);
-                QCOMPARE(forward[i].y, -reverse[i].y);
+                QCOMPARE(forward[i].dx, -reverse[i].dx);
+                QCOMPARE(forward[i].dy, -reverse[i].dy);
             }
         }
     }
@@ -184,10 +183,10 @@ void TestCore::srsWallKicksForIAndJLSTZ()
         if (board.canPlace(rotated)) {
             return false;
         }
-        for (const CellOffset &offset : wallKicks(piece.type, piece.rotation, toRot)) {
+        for (const KickDelta &kick : wallKicks(piece.type, piece.rotation, toRot)) {
             PieceState candidate = rotated;
-            candidate.x += offset.x;
-            candidate.y += offset.y;
+            candidate.x += kick.dx;
+            candidate.y += kick.dy;
             if (board.canPlace(candidate)) {
                 return true;
             }
@@ -200,7 +199,8 @@ void TestCore::srsWallKicksForIAndJLSTZ()
     QVERIFY(board.canPlace(iPiece));
     QVERIFY(hasWallKick(iPiece, 2));
 
-    // 2. T-piece left wall kick (1 -> 2).
+    // 2. T-piece left wall kick (1 -> 2). T rot 1 leaves local col 0 empty, so x = -1 places it
+    // flush against col 0.
     const PieceState tLeft{PieceType::T, 1, -1, 10};
     QVERIFY(board.canPlace(tLeft));
     QVERIFY(hasWallKick(tLeft, 2));

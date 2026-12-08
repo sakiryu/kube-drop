@@ -35,11 +35,7 @@ private:
         bool isGhost = false;
         bool isClearing = false;
 
-        bool operator!=(const CellView &other) const noexcept
-        {
-            return pieceType != other.pieceType || isGhost != other.isGhost ||
-                   isClearing != other.isClearing;
-        }
+        bool operator==(const CellView &) const noexcept = default;
     };
 
     std::array<CellView, Board::CellCount> m_cells{};

@@ -7,6 +7,8 @@ Item {
 
     required property Engine engine
     property bool newRecord: false
+    property int endLockoutMs: 400
+    property bool endButtonsLocked: false
 
     signal resumeRequested
     signal restartRequested
@@ -15,15 +17,34 @@ Item {
     readonly property bool isPaused: engine.state === Engine.Paused
     readonly property bool isOver: engine.state === Engine.Over
     readonly property bool isVictory: engine.state === Engine.Victory
+    readonly property bool isEndState: isOver || isVictory
     readonly property bool isSprint: engine.mode === Engine.Sprint40
-    readonly property bool active: isPaused || isOver || isVictory
-    readonly property color accentColor: isVictory
-        ? Style.neonLime
-        : (isOver ? Style.neonMagenta : Style.neonCyan)
+    readonly property bool active: isPaused || isEndState
+    readonly property color accentColor: isVictory ? Style.neonLime
+                                       : isOver    ? Style.neonMagenta
+                                       :             Style.neonCyan
 
     enabled: active
     visible: opacity > 0
     opacity: active ? 1.0 : 0.0
+
+    onIsEndStateChanged: {
+        if (isEndState && endLockoutMs > 0) {
+            endButtonsLocked = true
+            endLockoutTimer.restart()
+        } else {
+            endLockoutTimer.stop()
+            endButtonsLocked = false
+        }
+    }
+
+    Timer {
+        id: endLockoutTimer
+
+        interval: Math.max(0, root.endLockoutMs)
+        repeat: false
+        onTriggered: root.endButtonsLocked = false
+    }
 
     Behavior on opacity {
         NumberAnimation {
@@ -32,13 +53,13 @@ Item {
         }
     }
 
-    // Deep CRT backdrop scrim
+    // Dimmed background scrim
     Rectangle {
         anchors.fill: parent
-        color: "#D9060212"
+        color: Style.scrimBg
     }
 
-    // Absorb pointer events while overlay is open
+    // Block pointer input behind modal
     MouseArea {
         anchors.fill: parent
     }
@@ -48,7 +69,7 @@ Item {
         height: contentColumn.implicitHeight + 48
         anchors.centerIn: parent
 
-        // Neon pixel drop shadow
+        // Drop shadow
         Rectangle {
             x: 4
             y: 4
@@ -87,10 +108,11 @@ Item {
                     Text {
                         id: modalHeading
 
+                        objectName: "modalHeading"
                         anchors.centerIn: parent
-                        text: root.isVictory
-                            ? qsTr("STAGE CLEAR!")
-                            : (root.isOver ? qsTr("ROUND OVER") : qsTr("PAUSED"))
+                        text: root.isVictory ? qsTr("STAGE CLEAR!")
+                            : root.isOver    ? qsTr("ROUND OVER")
+                            :                  qsTr("PAUSED")
                         color: root.accentColor
                         font.family: Style.fontDisplay
                         font.pixelSize: 14
@@ -98,7 +120,8 @@ Item {
                 }
 
                 Rectangle {
-                    visible: root.newRecord && (root.isOver || root.isVictory)
+                    objectName: "newRecordBadge"
+                    visible: root.newRecord && root.isEndState
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: badgeText.implicitWidth + 18
                     height: 24
@@ -118,9 +141,9 @@ Item {
                     }
                 }
 
-                // Arcade summary scoreboard
+                // Round summary stats
                 Rectangle {
-                    visible: root.isOver || root.isVictory
+                    visible: root.isEndState
                     width: parent.width
                     height: 66
                     color: Style.wellBg
@@ -128,10 +151,12 @@ Item {
                     border.color: Style.panelBorder
 
                     Row {
-                        anchors.centerIn: parent
-                        spacing: 18
+                        anchors.fill: parent
+                        anchors.margins: 6
 
                         StatReadout {
+                            width: parent.width * 0.46
+                            anchors.verticalCenter: parent.verticalCenter
                             label: root.isSprint ? qsTr("TIME") : qsTr("SCORE")
                             value: root.isSprint
                                 ? Style.formatTime(root.engine.elapsedMs)
@@ -141,6 +166,8 @@ Item {
                         }
 
                         StatReadout {
+                            width: parent.width * 0.28
+                            anchors.verticalCenter: parent.verticalCenter
                             label: qsTr("LINES")
                             value: String(root.engine.lines)
                             valueColor: Style.neonCyan
@@ -148,6 +175,8 @@ Item {
                         }
 
                         StatReadout {
+                            width: parent.width * 0.26
+                            anchors.verticalCenter: parent.verticalCenter
                             label: qsTr("LVL")
                             value: String(root.engine.level)
                             valueColor: Style.neonLime
@@ -157,17 +186,25 @@ Item {
                 }
 
                 ActionButton {
+                    objectName: "primaryActionButton"
                     width: parent.width
                     useDisplayFont: true
                     fontSize: 11
                     accentColor: Style.neonCyan
-                    fillColor: "#14274A"
+                    fillColor: Style.fillCyan
                     textColor: Style.neonCyan
                     text: root.isPaused ? qsTr("RESUME") : qsTr("PLAY AGAIN")
-                    onClicked: root.isPaused ? root.resumeRequested() : root.restartRequested()
+                    onClicked: {
+                        if (root.isPaused) {
+                            root.resumeRequested()
+                        } else if (!root.endButtonsLocked) {
+                            root.restartRequested()
+                        }
+                    }
                 }
 
                 ActionButton {
+                    objectName: "restartButton"
                     visible: root.isPaused
                     width: parent.width
                     accentColor: Style.neonYellow
@@ -177,11 +214,16 @@ Item {
                 }
 
                 ActionButton {
+                    objectName: "menuActionButton"
                     width: parent.width
                     accentColor: Style.panelBorder
                     textColor: Style.textSecondary
                     text: qsTr("MAIN MENU")
-                    onClicked: root.menuRequested()
+                    onClicked: {
+                        if (root.isPaused || !root.endButtonsLocked) {
+                            root.menuRequested()
+                        }
+                    }
                 }
             }
         }

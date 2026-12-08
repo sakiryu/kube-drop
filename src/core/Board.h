@@ -3,6 +3,7 @@
 #include "Tetromino.h"
 
 #include <array>
+#include <span>
 #include <vector>
 
 namespace KubeDrop {
@@ -18,6 +19,7 @@ public:
 
     void clear();
 
+    std::span<const PieceType, CellCount> cells() const noexcept;
     PieceType cellAt(int col, int row) const;
     void setCell(int col, int row, PieceType type);
 
@@ -37,6 +39,9 @@ private:
     {
         return row * Columns + col;
     }
+
+    std::span<PieceType, Columns> rowSpan(int row) noexcept;
+    std::span<const PieceType, Columns> rowSpan(int row) const noexcept;
 
     std::array<PieceType, CellCount> m_cells{};
 };

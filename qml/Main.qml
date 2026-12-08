@@ -7,6 +7,8 @@ GameWindow {
     id: root
 
     property bool lastRoundWasRecord: false
+    readonly property bool mobilePlatform: Qt.platform.os === "android" || Qt.platform.os === "ios"
+    readonly property bool desktopHints: !mobilePlatform
 
     // Felgo's GameWindow exposes soundEnabled on settings at runtime (not declared in felgo.qmltypes).
     // qmllint disable unqualified missing-property
@@ -17,8 +19,14 @@ GameWindow {
     }
     // qmllint enable unqualified missing-property
 
+    function triggerImpactHaptic(): void {
+        if (root.mobilePlatform) {
+            NativeUtils.provideImpactFeedback()
+        }
+    }
+
     function returnToMenu(): void {
-        engine.stop()
+        gameEngine.stop()
         root.state = "menu"
     }
 
@@ -35,27 +43,54 @@ GameWindow {
     state: "menu"
     activeScene: menuScene
 
+    Component.onCompleted: {
+        if (root.mobilePlatform) {
+            NativeUtils.preferredScreenOrientation = NativeUtils.ScreenOrientationPortrait
+        }
+    }
+
+    Component.onDestruction: {
+        if (root.mobilePlatform) {
+            NativeUtils.displaySleepEnabled = true
+        }
+    }
+
     // C++ simulation engine registered via QML_ELEMENT
     Engine {
-        id: engine
+        id: gameEngine
 
         onStateChanged: {
-            if (engine.state === Engine.Playing || engine.state === Engine.Idle) {
+            if (gameEngine.state === Engine.Playing || gameEngine.state === Engine.Idle) {
                 root.lastRoundWasRecord = false
+            }
+            if (root.mobilePlatform) {
+                NativeUtils.displaySleepEnabled =
+                    gameEngine.state !== Engine.Playing && gameEngine.state !== Engine.LineClearing
             }
         }
         onPieceMoved: moveSound.play()
         onPieceRotated: rotateSound.play()
-        onPieceLocked: lockSound.play()
-        onPulseTriggered: pulseSound.play()
-        onLinesCleared: clearSound.play()
+        onPieceLocked: (dropDistance, hardDropped) => {
+            lockSound.play()
+            if (hardDropped) {
+                root.triggerImpactHaptic()
+            }
+        }
+        onPulseTriggered: {
+            pulseSound.play()
+            root.triggerImpactHaptic()
+        }
+        onLinesCleared: {
+            clearSound.play()
+            root.triggerImpactHaptic()
+        }
         onLevelUp: levelUpSound.play()
         onEnded: (finalScore, totalLines) => {
             overSound.play()
-            root.lastRoundWasRecord = engine.mode === Engine.Endless
+            root.lastRoundWasRecord = gameEngine.mode === Engine.Endless
                 && recordStore.recordEndless(finalScore, totalLines)
         }
-        onWon: (elapsedMs, finalScore) => {
+        onWon: elapsedMs => {
             levelUpSound.play()
             root.lastRoundWasRecord = recordStore.recordSprint(elapsedMs)
         }
@@ -113,7 +148,7 @@ GameWindow {
     // Auto-pause active play when the application pauses or moves to background
     onApplicationPaused: {
         if (root.state === "play") {
-            engine.setPaused(true)
+            gameEngine.setPaused(true)
         }
     }
 
@@ -128,40 +163,56 @@ GameWindow {
         }
     }
 
+    // Shared background hosted once behind both scenes (full window across safe-area insets)
+    Scene {
+        id: backdropScene
+
+        width: 360
+        height: 640
+        z: -1
+
+        ArcadeBackdrop {
+            anchors.fill: backdropScene.fullWindowAnchorItem
+        }
+    }
+
     MenuScene {
         id: menuScene
 
+        enabled: root.state === "menu"
         bestEndlessScore: recordStore.bestEndlessScore
         bestEndlessLines: recordStore.bestEndlessLines
         bestSprintMs: recordStore.bestSprintMs
         soundEnabled: root.audioEnabled
+        desktopHints: root.desktopHints
 
         onStartRequested: selectedMode => {
-            engine.start(selectedMode)
+            gameEngine.start(selectedMode)
             root.state = "play"
         }
 
         onSoundToggled: root.toggleAudio()
 
         onBackButtonPressed: {
-            NativeUtils.displayMessageBox(qsTr("Quit KubeDrop?"), "", 2)
+            NativeUtils.displayMessageBox(qsTr("Quit KubeDrop?"), "", 2) // 2 = Yes / No buttons
         }
     }
 
     PlayScene {
         id: playScene
 
-        engine: engine
+        enabled: root.state === "play"
+        engine: gameEngine
         soundEnabled: root.audioEnabled
-        desktopHints: Qt.platform.os !== "android" && Qt.platform.os !== "ios"
+        desktopHints: root.desktopHints
         newRecord: root.lastRoundWasRecord
 
         onMenuRequested: root.returnToMenu()
         onSoundToggled: root.toggleAudio()
 
         onBackButtonPressed: {
-            if (engine.state === Engine.Playing || engine.state === Engine.LineClearing) {
-                engine.setPaused(true)
+            if (gameEngine.state === Engine.Playing || gameEngine.state === Engine.LineClearing) {
+                gameEngine.setPaused(true)
             } else {
                 root.returnToMenu()
             }

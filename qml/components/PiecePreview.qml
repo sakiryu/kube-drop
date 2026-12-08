@@ -12,7 +12,20 @@ Item {
 
     signal clicked
 
-    readonly property var cells: Style.previewCells(pieceType)
+    // Centered local preview offsets inside a 4x2 bounding grid indexed by PieceType (0..7).
+    readonly property var shapeTable: [
+        [],                                                                     // 0: None
+        [{x: 0, y: 0.5}, {x: 1, y: 0.5}, {x: 2, y: 0.5}, {x: 3, y: 0.5}],      // 1: I
+        [{x: 1, y: 0}, {x: 2, y: 0}, {x: 1, y: 1}, {x: 2, y: 1}],              // 2: O
+        [{x: 1.5, y: 0}, {x: 0.5, y: 1}, {x: 1.5, y: 1}, {x: 2.5, y: 1}],      // 3: T
+        [{x: 1.5, y: 0}, {x: 2.5, y: 0}, {x: 0.5, y: 1}, {x: 1.5, y: 1}],      // 4: S
+        [{x: 0.5, y: 0}, {x: 1.5, y: 0}, {x: 1.5, y: 1}, {x: 2.5, y: 1}],      // 5: Z
+        [{x: 0.5, y: 0}, {x: 0.5, y: 1}, {x: 1.5, y: 1}, {x: 2.5, y: 1}],      // 6: J
+        [{x: 2.5, y: 0}, {x: 0.5, y: 1}, {x: 1.5, y: 1}, {x: 2.5, y: 1}]       // 7: L
+    ]
+    readonly property var cells: (pieceType >= 1 && pieceType < shapeTable.length)
+        ? shapeTable[pieceType]
+        : shapeTable[0]
     property real pressShift: (mouseArea.pressed && root.interactive) ? 2 : 0
 
     Behavior on pressShift {
@@ -25,7 +38,7 @@ Item {
     width: 66
     height: 68
 
-    // Neon drop shadow
+    // Drop shadow
     Rectangle {
         x: 2
         y: 2
@@ -34,7 +47,7 @@ Item {
         color: root.interactive ? Qt.alpha(Style.neonCyan, 0.35) : Style.deepShadow
     }
 
-    // Crisp pixel cartridge slot
+    // Preview frame
     Rectangle {
         x: root.pressShift
         y: root.pressShift
@@ -79,17 +92,19 @@ Item {
                 opacity: root.dimmed ? 0.30 : 1.0
 
                 Repeater {
-                    model: root.cells
+                    model: 4
 
                     delegate: BlockCell {
-                        required property var modelData
+                        required property int index
 
-                        x: modelData.x * gridContainer.cellSize
-                        y: modelData.y * gridContainer.cellSize
+                        readonly property bool hasCell: index < root.cells.length
+
+                        visible: hasCell
+                        x: hasCell ? root.cells[index].x * gridContainer.cellSize : 0
+                        y: hasCell ? root.cells[index].y * gridContainer.cellSize : 0
                         width: gridContainer.cellSize
                         height: gridContainer.cellSize
-                        pieceType: root.pieceType
-                        showEmptyDot: false
+                        pieceType: hasCell ? root.pieceType : 0
                     }
                 }
             }

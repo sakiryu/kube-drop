@@ -12,6 +12,7 @@ Scene {
     property int bestEndlessLines: 0
     property int bestSprintMs: 0
     property bool soundEnabled: true
+    property bool desktopHints: false
 
     signal startRequested(int mode)
     signal soundToggled
@@ -23,6 +24,8 @@ Scene {
     opacity: 0
     visible: opacity > 0
 
+    Keys.forwardTo: [menuKeyboard]
+
     Behavior on opacity {
         NumberAnimation {
             duration: 220
@@ -30,12 +33,7 @@ Scene {
         }
     }
 
-    // Full-screen retro CRT grid & scanline backdrop
-    ArcadeBackdrop {
-        anchors.fill: root.gameWindowAnchorItem
-    }
-
-    // Classic arcade header bar
+    // Header bar
     Item {
         anchors.top: parent.top
         anchors.topMargin: 16
@@ -71,12 +69,12 @@ Scene {
         width: 308
         spacing: 20
 
-        // Retro arcade marquee emblem + 3D neon pixel logo
+        // Logo emblem and title
         Column {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 14
 
-            // Gently bobbing 8-bit T-piece pixel emblem
+            // Animated T-piece emblem
             Item {
                 width: 96
                 height: 64
@@ -104,13 +102,15 @@ Scene {
 
                     Repeater {
                         model: [
-                            { x: 32, y: 0, color: "#FF2A85" },
-                            { x: 0, y: 32, color: "#00F0FF" },
-                            { x: 32, y: 32, color: "#FFE600" },
-                            { x: 64, y: 32, color: "#39FF88" }
+                            { x: 32, y: 0, type: 5 },  // Z (magenta)
+                            { x: 0, y: 32, type: 1 },  // I (cyan)
+                            { x: 32, y: 32, type: 2 }, // O (yellow)
+                            { x: 64, y: 32, type: 4 }  // S (green)
                         ]
 
                         delegate: Item {
+                            id: emblemCell
+
                             required property var modelData
 
                             x: modelData.x
@@ -129,34 +129,33 @@ Scene {
                             BlockCell {
                                 width: 28
                                 height: 28
-                                blockColor: parent.modelData.color
-                                showEmptyDot: false
+                                pieceType: emblemCell.modelData.type
                             }
                         }
                     }
                 }
             }
 
-            // Layered 3D Neon Pixel Marquee Title (Press Start 2P)
+            // Layered title text (Press Start 2P)
             Item {
                 width: parent.width
                 height: 40
 
                 Repeater {
                     model: [
-                        { d: 3, c: Style.neonMagenta },
-                        { d: 1, c: Style.neonCyan },
-                        { d: 0, c: Style.textPrimary }
+                        { offset: 3, color: Style.neonMagenta },
+                        { offset: 1, color: Style.neonCyan },
+                        { offset: 0, color: Style.textPrimary }
                     ]
 
                     delegate: Text {
                         required property var modelData
 
                         anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: modelData.d
-                        anchors.verticalCenterOffset: modelData.d
+                        anchors.horizontalCenterOffset: modelData.offset
+                        anchors.verticalCenterOffset: modelData.offset
                         text: qsTr("KUBEDROP")
-                        color: modelData.c
+                        color: modelData.color
                         font.family: Style.fontDisplay
                         font.pixelSize: 27
                     }
@@ -172,7 +171,7 @@ Scene {
             }
         }
 
-        // Mode select cartridge panel
+        // Mode selector
         Rectangle {
             width: parent.width
             height: 112
@@ -203,7 +202,7 @@ Scene {
                         fontSize: 11
                         text: qsTr("ENDLESS")
                         accentColor: root.isEndless ? Style.neonCyan : Style.panelBorder
-                        fillColor: root.isEndless ? "#122B45" : Style.panelInset
+                        fillColor: root.isEndless ? Style.fillCyan : Style.panelInset
                         textColor: root.isEndless ? Style.neonCyan : Style.textSecondary
                         onClicked: root.selectedMode = Engine.Endless
                     }
@@ -214,7 +213,7 @@ Scene {
                         fontSize: 11
                         text: qsTr("SPRINT 40L")
                         accentColor: !root.isEndless ? Style.neonLime : Style.panelBorder
-                        fillColor: !root.isEndless ? "#0E3024" : Style.panelInset
+                        fillColor: !root.isEndless ? Style.fillLime : Style.panelInset
                         textColor: !root.isEndless ? Style.neonLime : Style.textSecondary
                         onClicked: root.selectedMode = Engine.Sprint40
                     }
@@ -232,7 +231,7 @@ Scene {
             }
         }
 
-        // Arcade attract-mode HI-SCORE table
+        // Saved high scores
         Rectangle {
             width: parent.width
             height: 84
@@ -252,7 +251,7 @@ Scene {
                     value: root.bestEndlessScore > 0 ? String(root.bestEndlessScore) : "000000"
                     valueSize: 13
                     valueColor: Style.neonYellow
-                    caption: root.bestEndlessLines > 0
+                    caption: (root.bestEndlessScore > 0 || root.bestEndlessLines > 0)
                         ? qsTr("%1 LINES").arg(root.bestEndlessLines)
                         : qsTr("NO RUN YET")
                 }
@@ -277,7 +276,7 @@ Scene {
             }
         }
 
-        // Primary arcade PRESS START & SFX buttons
+        // Start and audio toggle buttons
         Column {
             width: parent.width
             spacing: 10
@@ -288,7 +287,7 @@ Scene {
                 useDisplayFont: true
                 fontSize: 13
                 accentColor: Style.neonMagenta
-                fillColor: "#3D0A33"
+                fillColor: Style.fillMagenta
                 textColor: Style.textPrimary
                 text: qsTr("PRESS START")
                 onClicked: root.startRequested(root.selectedMode)
@@ -305,11 +304,14 @@ Scene {
             }
         }
 
-        // Nostalgic blinking insert-tip footer
+        // Footer tip
         Text {
+            objectName: "footerTip"
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
-            text: qsTr("4 LINES = FULL PULSE · PRESS [E] TO DROP ALL KUBES")
+            text: root.desktopHints
+                ? qsTr("4 LINES = FULL PULSE · PRESS [E] TO DROP ALL KUBES")
+                : qsTr("4 LINES = FULL PULSE · FLICK UP TO DROP ALL KUBES")
             color: Style.neonYellow
             font.family: Style.fontPixel
             font.pixelSize: 9
@@ -322,6 +324,42 @@ Scene {
                 NumberAnimation { to: 0.45; duration: 800 }
                 NumberAnimation { to: 1.0; duration: 800 }
             }
+        }
+    }
+
+    // Desktop keyboard navigation for title screen
+    Item {
+        id: menuKeyboard
+
+        Keys.onPressed: event => {
+            if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) {
+                return
+            }
+            if (event.isAutoRepeat) {
+                return
+            }
+
+            switch (event.key) {
+            case Qt.Key_Left:
+            case Qt.Key_A:
+                root.selectedMode = Engine.Endless
+                break
+            case Qt.Key_Right:
+            case Qt.Key_D:
+                root.selectedMode = Engine.Sprint40
+                break
+            case Qt.Key_Return:
+            case Qt.Key_Enter:
+            case Qt.Key_Space:
+                root.startRequested(root.selectedMode)
+                break
+            case Qt.Key_M:
+                root.soundToggled()
+                break
+            default:
+                return
+            }
+            event.accepted = true
         }
     }
 }

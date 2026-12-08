@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.22)
 project(KubeDrop VERSION 1.0.0 LANGUAGES CXX)
 
 set(CMAKE_AUTOMOC ON)
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -38,8 +38,9 @@ endif()
 set(FELGO_PLUGINS)
 
 option(KUBEDROP_ENABLE_ASAN "Enable AddressSanitizer (and UBSan on Unix) for C++ targets" OFF)
+option(KUBEDROP_ENABLE_HOT_RELOAD "Connect appKubeDrop to Felgo QML Hot Reload for live QML iteration" OFF)
 
-function(kubedrop_enable_warnings target)
+function(kubedrop_configure_target target)
     target_compile_options(${target} PRIVATE
         $<$<BOOL:${MSVC}>:/W4>
         $<$<AND:$<CXX_COMPILER_ID:GNU,Clang,AppleClang>,$<NOT:$<BOOL:${MSVC}>>>:-Wall -Wextra -Wpedantic>
@@ -63,7 +64,7 @@ add_library(KubeDropCore STATIC
     src/core/Board.cpp
 )
 target_include_directories(KubeDropCore PUBLIC src/core)
-kubedrop_enable_warnings(KubeDropCore)
+kubedrop_configure_target(KubeDropCore)
 
 # 2. Qt/QML engine module (compiled once, shared by app and tests)
 qt_add_qml_module(KubeDropEngine
@@ -86,7 +87,7 @@ target_link_libraries(KubeDropEngine PUBLIC
     Qt6::Core
     Qt6::Qml
 )
-kubedrop_enable_warnings(KubeDropEngine)
+kubedrop_configure_target(KubeDropEngine)
 
 # 3. Felgo application executable
 set_source_files_properties(qml/common/Style.qml
@@ -101,6 +102,8 @@ set(QML_FILES
     qml/components/BlockCell.qml
     qml/components/BoardView.qml
     qml/components/PiecePreview.qml
+    qml/components/PlayKeyboardController.qml
+    qml/components/PlayTouchController.qml
     qml/components/StatReadout.qml
     qml/components/StatusOverlay.qml
     qml/scenes/MenuScene.qml
@@ -118,26 +121,67 @@ set(ASSET_FILES
     assets/fonts/PressStart2P-Regular.ttf
     assets/fonts/Silkscreen-Bold.ttf
     assets/fonts/Silkscreen-Regular.ttf
+    assets/icons/app_icon.png
 )
 
 qt_add_executable(appKubeDrop
     src/main.cpp
+    src/ui/BlockImageProvider.h
+    src/ui/BlockImageProvider.cpp
 )
+target_include_directories(appKubeDrop PRIVATE src/ui)
 
 felgo_configure_executable(appKubeDrop)
 
-qt_add_qml_module(appKubeDrop
-    URI KubeDropUI
-    VERSION 1.0
-    QML_FILES ${QML_FILES}
-    RESOURCES ${ASSET_FILES}
-    NO_RESOURCE_TARGET_PATH
-)
+if(KUBEDROP_ENABLE_HOT_RELOAD)
+    find_package(FelgoHotReload REQUIRED)
+    felgohotreload_configure_executable(appKubeDrop)
+
+    # Embed runtime assets (fonts, audio, icon) but omit QML_FILES and qmlcachegen so
+    # Felgo's FhrUrlInterceptor redirects every QML load to live files on disk without QRC shadowing.
+    qt_add_resources(appKubeDrop KubeDropAssets
+        PREFIX "/"
+        FILES ${ASSET_FILES}
+    )
+
+    set(_hotreload_qmldir_dir "${CMAKE_CURRENT_BINARY_DIR}/hotreload_KubeDropUI")
+    set(_hotreload_qmldir "${_hotreload_qmldir_dir}/qmldir")
+    set(_hotreload_qmldir_content "module KubeDropUI\nprefer :/\n")
+    foreach(_qml_file IN LISTS QML_FILES)
+        get_filename_component(_qml_type "${_qml_file}" NAME_WE)
+        get_source_file_property(_is_singleton "${_qml_file}" QT_QML_SINGLETON_TYPE)
+        if(_is_singleton)
+            string(APPEND _hotreload_qmldir_content "singleton ${_qml_type} 1.0 ${_qml_file}\n")
+        else()
+            string(APPEND _hotreload_qmldir_content "${_qml_type} 1.0 ${_qml_file}\n")
+        endif()
+    endforeach()
+    file(MAKE_DIRECTORY "${_hotreload_qmldir_dir}")
+    file(CONFIGURE
+        OUTPUT "${_hotreload_qmldir}"
+        CONTENT "${_hotreload_qmldir_content}"
+        @ONLY
+    )
+
+    qt_add_resources(appKubeDrop KubeDropHotReloadQmldir
+        PREFIX "/KubeDropUI"
+        BASE "${_hotreload_qmldir_dir}"
+        FILES "${_hotreload_qmldir}"
+    )
+else()
+    qt_add_qml_module(appKubeDrop
+        URI KubeDropUI
+        VERSION 1.0
+        QML_FILES ${QML_FILES}
+        RESOURCES ${ASSET_FILES}
+        NO_RESOURCE_TARGET_PATH
+    )
+endif()
 
 target_compile_definitions(appKubeDrop
     PRIVATE $<$<OR:$<CONFIG:Debug>,$<CONFIG:RelWithDebInfo>>:QT_QML_DEBUG>
 )
-kubedrop_enable_warnings(appKubeDrop)
+kubedrop_configure_target(appKubeDrop)
 
 target_link_libraries(appKubeDrop PRIVATE
     KubeDropEngine
@@ -150,15 +194,15 @@ target_link_libraries(appKubeDrop PRIVATE
     Qt6::Widgets
 )
 
-# 4. Headless unit tests
+# 4. Headless unit tests (desktop builds)
 include(CTest)
-if(BUILD_TESTING)
+if(BUILD_TESTING AND NOT ANDROID AND NOT IOS)
     find_package(Qt6 REQUIRED COMPONENTS Test)
 
     function(kubedrop_add_test name source)
         add_executable(${name} ${source})
         target_link_libraries(${name} PRIVATE ${ARGN} Qt6::Test)
-        kubedrop_enable_warnings(${name})
+        kubedrop_configure_target(${name})
         add_test(NAME ${name} COMMAND ${name})
         if(WIN32)
             set_tests_properties(${name} PROPERTIES

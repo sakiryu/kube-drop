@@ -25,6 +25,12 @@ Scene {
 
     Keys.forwardTo: [keyboardController]
 
+    onActiveFocusChanged: {
+        if (!activeFocus) {
+            keyboardController.resetInputState()
+        }
+    }
+
     Behavior on opacity {
         NumberAnimation {
             duration: 220
@@ -32,83 +38,19 @@ Scene {
         }
     }
 
-    // Retro CRT arcade backdrop
-    ArcadeBackdrop {
-        anchors.fill: root.gameWindowAnchorItem
-    }
-
     // Touch gesture surface isolated to the playfield band (never intercepts HUD/PULSE taps)
-    MouseArea {
-        property real pressX: 0
-        property real pressY: 0
-        property real anchorX: 0
-        property real anchorY: 0
-        property double pressTime: 0
-        property bool didDrag: false
+    PlayTouchController {
+        id: touchController
 
-        readonly property real horizontalStep: boardView.cellSize
-        readonly property real verticalStep: 25
-
+        engine: root.engine
+        cellSize: boardView.cellSize
         anchors.left: root.gameWindowAnchorItem.left
         anchors.right: root.gameWindowAnchorItem.right
         anchors.top: hudRow.bottom
         anchors.bottom: pulseDeck.top
-        enabled: root.engine.state === Engine.Playing
-
-        onPressed: mouse => {
-            pressX = anchorX = mouse.x
-            pressY = anchorY = mouse.y
-            pressTime = Date.now()
-            didDrag = false
-        }
-
-        onPositionChanged: mouse => {
-            if (!pressed || root.engine.state !== Engine.Playing) {
-                return
-            }
-
-            while (mouse.x - anchorX >= horizontalStep) {
-                root.engine.moveRight()
-                anchorX += horizontalStep
-                didDrag = true
-            }
-            while (mouse.x - anchorX <= -horizontalStep) {
-                root.engine.moveLeft()
-                anchorX -= horizontalStep
-                didDrag = true
-            }
-
-            if (Date.now() - pressTime >= 160) {
-                while (mouse.y - anchorY >= verticalStep) {
-                    root.engine.softDrop()
-                    anchorY += verticalStep
-                    didDrag = true
-                }
-            }
-        }
-
-        onReleased: mouse => {
-            if (root.engine.state !== Engine.Playing) {
-                return
-            }
-
-            const totalDx = mouse.x - pressX
-            const totalDy = mouse.y - pressY
-            const elapsed = Date.now() - pressTime
-            const verticalDominant = Math.abs(totalDy) > Math.abs(totalDx) * 1.4
-
-            // Quick vertical flick triggers hard drop (down) or Gravity Pulse (up).
-            if (verticalDominant && totalDy >= 54 && elapsed <= 240) {
-                root.engine.hardDrop()
-            } else if (verticalDominant && totalDy <= -54 && elapsed <= 260) {
-                root.engine.triggerPulse()
-            } else if (!didDrag && Math.abs(totalDx) < 14 && Math.abs(totalDy) < 14 && elapsed < 280) {
-                root.engine.rotateClockwise()
-            }
-        }
     }
 
-    // Top arcade cabinet header bar
+    // Top bar
     Item {
         id: topBar
 
@@ -121,6 +63,7 @@ Scene {
         height: 34
 
         ActionButton {
+            objectName: "menuButton"
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             compact: true
@@ -128,13 +71,19 @@ Scene {
             accentColor: Style.panelBorder
             textColor: Style.textSecondary
             text: qsTr("MENU")
-            onClicked: root.menuRequested()
+            onClicked: {
+                if (root.engine.state === Engine.Playing || root.engine.state === Engine.LineClearing) {
+                    root.engine.setPaused(true)
+                } else {
+                    root.menuRequested()
+                }
+            }
         }
 
-        // Neon mode & Sprint stopwatch display
+        // Mode indicator and Sprint stopwatch
         Rectangle {
             anchors.centerIn: parent
-            width: modeRow.implicitWidth + 18
+            width: Math.min(156, modeRow.implicitWidth + 18)
             height: 26
             color: Style.wellBg
             border.width: 2
@@ -154,6 +103,9 @@ Scene {
                 }
 
                 Text {
+                    id: modeLabel
+
+                    width: Math.min(implicitWidth, 126)
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.isSprint
                         ? qsTr("40L %1").arg(Style.formatTime(root.engine.elapsedMs))
@@ -162,6 +114,8 @@ Scene {
                     font.family: Style.fontPixel
                     font.pixelSize: 10
                     font.bold: true
+                    fontSizeMode: Text.HorizontalFit
+                    minimumPixelSize: 6
                 }
             }
         }
@@ -191,7 +145,7 @@ Scene {
         }
     }
 
-    // HUD strip: HOLD | Arcade Telemetry | NEXT
+    // HUD row: HOLD | score/level/lines | NEXT
     Item {
         id: hudRow
 
@@ -215,7 +169,7 @@ Scene {
             onClicked: root.engine.hold()
         }
 
-        // Pixel arcade telemetry scoreboard
+        // Score, level, and line readouts
         Rectangle {
             anchors.left: holdCard.right
             anchors.right: nextCard.left
@@ -251,7 +205,9 @@ Scene {
                     width: parent.width * 0.30
                     anchors.verticalCenter: parent.verticalCenter
                     label: root.isSprint ? qsTr("LEFT") : qsTr("LINES")
-                    value: String(root.isSprint ? root.engine.remainingLines : root.engine.lines)
+                    value: String(root.isSprint
+                        ? Math.max(0, root.engine.sprintTargetLines - root.engine.lines)
+                        : root.engine.lines)
                     valueColor: root.isSprint ? Style.neonLime : Style.neonMagenta
                 }
             }
@@ -267,7 +223,7 @@ Scene {
         }
     }
 
-    // Centered 10x20 neon-bezeled playfield
+    // 10x20 playfield
     BoardView {
         id: boardView
 
@@ -278,7 +234,7 @@ Scene {
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
-    // Neon Gravity Pulse Energy Bar & Trigger Deck
+    // Gravity Pulse meter and trigger button
     Rectangle {
         id: pulseDeck
 
@@ -291,7 +247,7 @@ Scene {
         border.width: 2
         border.color: root.engine.pulseAvailable ? Style.neonMagenta : Style.panelBorder
 
-        // Left: 4 segmented neon energy bars
+        // 4 charge segments
         Column {
             anchors.left: parent.left
             anchors.leftMargin: 9
@@ -319,7 +275,9 @@ Scene {
 
                         width: 19
                         height: 9
-                        color: !lit ? Style.wellBg : (root.engine.pulseReady ? Style.neonMagenta : Style.neonCyan)
+                        color: lit
+                            ? (root.engine.pulseReady ? Style.neonMagenta : Style.neonCyan)
+                            : Style.wellBg
                         border.width: 1
                         border.color: lit ? "#FFFFFF" : Style.panelBorder
                     }
@@ -327,7 +285,7 @@ Scene {
             }
         }
 
-        // Right: Neon Magenta PULSE trigger button
+        // Pulse trigger button
         ActionButton {
             anchors.right: parent.right
             anchors.rightMargin: 7
@@ -336,34 +294,41 @@ Scene {
             width: 98
             active: root.engine.pulseAvailable
             accentColor: Style.neonMagenta
-            fillColor: "#3D0A33"
+            fillColor: Style.fillMagenta
             textColor: Style.textPrimary
-            text: root.engine.pulseAvailable
-                ? (root.desktopHints ? qsTr("PULSE [E]") : qsTr("FIRE!"))
-                : (root.engine.pulseReady
-                    ? qsTr("NO GAPS")
-                    : qsTr("%1 / %2").arg(root.engine.pulseCharge).arg(root.engine.pulseTarget))
+            text: !root.engine.pulseReady
+                  ? qsTr("%1 / %2").arg(root.engine.pulseCharge).arg(root.engine.pulseTarget)
+                : (!root.engine.pulseAvailable && root.engine.state === Engine.Playing)
+                  ? qsTr("NO GAPS")
+                : root.desktopHints
+                  ? qsTr("PULSE [E]")
+                : qsTr("FIRE!")
             onClicked: root.engine.triggerPulse()
         }
     }
 
-    // Bottom subtle pixel control hint
+    // Control hint footer
     Text {
+        objectName: "controlHintFooter"
         anchors.top: pulseDeck.bottom
         anchors.topMargin: 7
         anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width - 16
+        horizontalAlignment: Text.AlignHCenter
         text: root.desktopHints
             ? qsTr("A/D MOVE · W/Z ROT · SPACE DROP · C HOLD · E PULSE")
-            : qsTr("DRAG MOVE · TAP ROT · FLICK DN DROP · UP PULSE")
+            : qsTr("DRAG MOVE · TAP L/R ROT · FLICK DN/UP · TAP HOLD")
         color: Style.textMuted
         font.family: Style.fontPixel
         font.pixelSize: 8
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: 6
     }
 
-    // Modal overlay for Paused / Over / Victory
+    // Modal overlay for Paused / Over / Victory covering full window including safe-area margins
     StatusOverlay {
         z: 100
-        anchors.fill: root.gameWindowAnchorItem
+        anchors.fill: root.fullWindowAnchorItem
         engine: root.engine
         newRecord: root.newRecord
         onResumeRequested: root.engine.setPaused(false)
@@ -371,89 +336,11 @@ Scene {
         onMenuRequested: root.menuRequested()
     }
 
-    // Desktop keyboard input controller
-    Item {
+    PlayKeyboardController {
         id: keyboardController
 
-        Keys.onPressed: event => {
-            // Leave Ctrl/Alt system & Felgo resolution shortcuts (e.g. Ctrl+1..8, Ctrl+Q) untouched.
-            if (event.modifiers & (Qt.ControlModifier | Qt.AltModifier)) {
-                return
-            }
-
-            const state = root.engine.state
-            const canPause = state === Engine.Playing
-                || state === Engine.LineClearing
-                || state === Engine.Paused
-
-            if (!event.isAutoRepeat) {
-                if (event.key === Qt.Key_Escape && (state === Engine.Over || state === Engine.Victory)) {
-                    event.accepted = true
-                    root.menuRequested()
-                    return
-                }
-                if ((event.key === Qt.Key_P || event.key === Qt.Key_Escape) && canPause) {
-                    event.accepted = true
-                    root.engine.togglePause()
-                    return
-                }
-            }
-
-            if (state !== Engine.Playing) {
-                return
-            }
-
-            // Repeatable movement keys
-            switch (event.key) {
-            case Qt.Key_Left:
-            case Qt.Key_A:
-                root.engine.moveLeft()
-                event.accepted = true
-                return
-            case Qt.Key_Right:
-            case Qt.Key_D:
-                root.engine.moveRight()
-                event.accepted = true
-                return
-            case Qt.Key_Down:
-            case Qt.Key_S:
-                root.engine.softDrop()
-                event.accepted = true
-                return
-            }
-
-            if (event.isAutoRepeat) {
-                return
-            }
-
-            // One-shot action keys
-            switch (event.key) {
-            case Qt.Key_Up:
-            case Qt.Key_W:
-            case Qt.Key_X:
-                root.engine.rotateClockwise()
-                event.accepted = true
-                break
-            case Qt.Key_Z:
-                root.engine.rotateCounterClockwise()
-                event.accepted = true
-                break
-            case Qt.Key_Space:
-                root.engine.hardDrop()
-                event.accepted = true
-                break
-            case Qt.Key_C:
-            case Qt.Key_Shift:
-                root.engine.hold()
-                event.accepted = true
-                break
-            case Qt.Key_E:
-            case Qt.Key_Return:
-            case Qt.Key_Enter:
-                root.engine.triggerPulse()
-                event.accepted = true
-                break
-            }
-        }
+        engine: root.engine
+        onMenuRequested: root.menuRequested()
+        onSoundToggled: root.soundToggled()
     }
 }

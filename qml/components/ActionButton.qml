@@ -28,7 +28,7 @@ Item {
     implicitWidth: compact ? 44 : 160
     implicitHeight: compact ? 32 : 44
 
-    // Crisp pixel neon drop-shadow
+    // Offset drop shadow
     Rectangle {
         x: root.shadowOffset
         y: root.shadowOffset
@@ -37,7 +37,7 @@ Item {
         color: root.active ? Qt.alpha(root.accentColor, 0.45) : Style.deepShadow
     }
 
-    // Sharp pixel-beveled arcade button cap
+    // Button surface
     Rectangle {
         x: root.pressShift
         y: root.pressShift
@@ -47,7 +47,7 @@ Item {
         border.width: 2
         border.color: root.active ? root.accentColor : Style.panelBorder
 
-        // Top crisp pixel highlight strip
+        // Top highlight strip
         Rectangle {
             anchors.top: parent.top
             anchors.left: parent.left
@@ -58,7 +58,7 @@ Item {
             opacity: root.active ? 0.24 : 0.0
         }
 
-        // Bottom crisp pixel bevel shade
+        // Bottom shade strip
         Rectangle {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
@@ -71,11 +71,15 @@ Item {
 
         Text {
             anchors.centerIn: parent
+            width: Math.max(0, parent.width - 8)
+            horizontalAlignment: Text.AlignHCenter
             text: root.text
             color: root.active ? root.textColor : Style.textMuted
             font.family: root.useDisplayFont ? Style.fontDisplay : Style.fontPixel
             font.pixelSize: root.fontSize
             font.bold: !root.useDisplayFont
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
         }
     }
 

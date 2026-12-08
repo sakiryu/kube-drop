@@ -1,14 +1,18 @@
 #include "Board.h"
 
+#include <algorithm>
+#include <bitset>
+
 namespace KubeDrop {
 
 /*!
     \class KubeDrop::Board
     \inmodule KubeDrop
-    \brief Pure C++ 10x20 grid storing locked blocks and enforcing placement rules.
+    \inheaderfile Board.h
+    \brief Pure C++20 10x20 grid storing locked blocks and enforcing placement rules.
 
     Board has no Qt dependencies so collision checks, locking, ghost projection,
-    and line-clearing rules remain deterministic and trivially unit-testable.
+    and line-clearing rules stay deterministic and easy to unit-test.
 */
 
 /*!
@@ -20,6 +24,14 @@ void Board::clear()
 }
 
 /*!
+    Returns a read-only row-major view of all 200 board cells.
+*/
+std::span<const PieceType, Board::CellCount> Board::cells() const noexcept
+{
+    return m_cells;
+}
+
+/*!
     Returns the piece type stored at (\a col, \a row), or PieceType::None if out of bounds.
 */
 PieceType Board::cellAt(int col, int row) const
@@ -27,7 +39,7 @@ PieceType Board::cellAt(int col, int row) const
     if (col < 0 || col >= Columns || row < 0 || row >= Rows) {
         return PieceType::None;
     }
-    return m_cells[static_cast<std::size_t>(indexOf(col, row))];
+    return m_cells[indexOf(col, row)];
 }
 
 /*!
@@ -38,7 +50,7 @@ void Board::setCell(int col, int row, PieceType type)
     if (col < 0 || col >= Columns || row < 0 || row >= Rows) {
         return;
     }
-    m_cells[static_cast<std::size_t>(indexOf(col, row))] = type;
+    m_cells[indexOf(col, row)] = type;
 }
 
 /*!
@@ -49,12 +61,8 @@ bool Board::isRowFull(int row) const
     if (row < 0 || row >= Rows) {
         return false;
     }
-    for (int col = 0; col < Columns; ++col) {
-        if (cellAt(col, row) == PieceType::None) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::none_of(rowSpan(row),
+                                [](PieceType cell) { return cell == PieceType::None; });
 }
 
 /*!
@@ -68,16 +76,10 @@ bool Board::canPlace(const PieceState &piece) const
         return false;
     }
 
-    const ShapeCells cells = pieceCells(piece);
-    for (const CellOffset &cell : cells) {
-        if (cell.x < 0 || cell.x >= Columns || cell.y >= Rows) {
-            return false;
-        }
-        if (cell.y >= 0 && cellAt(cell.x, cell.y) != PieceType::None) {
-            return false;
-        }
-    }
-    return true;
+    return std::ranges::all_of(pieceCells(piece), [this](const CellOffset &cell) {
+        return cell.x >= 0 && cell.x < Columns && cell.y < Rows &&
+               (cell.y < 0 || cellAt(cell.x, cell.y) == PieceType::None);
+    });
 }
 
 /*!
@@ -91,8 +93,7 @@ bool Board::lockPiece(const PieceState &piece)
     }
 
     bool fullyInside = true;
-    const ShapeCells cells = pieceCells(piece);
-    for (const CellOffset &cell : cells) {
+    for (const CellOffset &cell : pieceCells(piece)) {
         if (cell.y < 0) {
             fullyInside = false;
             continue;
@@ -127,36 +128,31 @@ int Board::clearRows(const std::vector<int> &rows)
         return 0;
     }
 
-    std::array<bool, Rows> toRemove{};
-    int clearedCount = 0;
+    std::bitset<Rows> toRemove;
     for (int row : rows) {
-        if (row >= 0 && row < Rows && !toRemove[static_cast<std::size_t>(row)]) {
-            toRemove[static_cast<std::size_t>(row)] = true;
-            ++clearedCount;
+        if (row >= 0 && row < Rows) {
+            toRemove.set(row);
         }
     }
 
+    const int clearedCount = static_cast<int>(toRemove.count());
     if (clearedCount == 0) {
         return 0;
     }
 
     int writeRow = Rows - 1;
     for (int readRow = Rows - 1; readRow >= 0; --readRow) {
-        if (toRemove[static_cast<std::size_t>(readRow)]) {
+        if (toRemove.test(readRow)) {
             continue;
         }
         if (writeRow != readRow) {
-            for (int col = 0; col < Columns; ++col) {
-                setCell(col, writeRow, cellAt(col, readRow));
-            }
+            std::ranges::copy(rowSpan(readRow), rowSpan(writeRow).begin());
         }
         --writeRow;
     }
 
-    for (int row = writeRow; row >= 0; --row) {
-        for (int col = 0; col < Columns; ++col) {
-            setCell(col, row, PieceType::None);
-        }
+    if (writeRow >= 0) {
+        std::fill(m_cells.begin(), m_cells.begin() + indexOf(0, writeRow + 1), PieceType::None);
     }
 
     return clearedCount;
@@ -220,6 +216,16 @@ int Board::ghostY(const PieceState &piece) const
         ++candidate.y;
     }
     return candidate.y - 1;
+}
+
+std::span<PieceType, Board::Columns> Board::rowSpan(int row) noexcept
+{
+    return std::span<PieceType, Columns>(m_cells.data() + indexOf(0, row), Columns);
+}
+
+std::span<const PieceType, Board::Columns> Board::rowSpan(int row) const noexcept
+{
+    return std::span<const PieceType, Columns>(m_cells.data() + indexOf(0, row), Columns);
 }
 
 } // namespace KubeDrop

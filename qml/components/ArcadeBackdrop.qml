@@ -1,10 +1,14 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import KubeDropUI
 
 Item {
     id: root
 
-    // Deep midnight synth-arcade gradient
+    readonly property int gridCols: 13
+    readonly property int gridRows: 21
+
+    // Background gradient
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
@@ -14,7 +18,7 @@ Item {
         }
     }
 
-    // Subtle synthwave neon horizon glow along bottom edge
+    // Bottom horizon tint
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
@@ -26,54 +30,73 @@ Item {
         }
     }
 
-    // Single lightweight Canvas for retro grid, pixel stars, and CRT scanlines
-    Canvas {
-        anchors.fill: parent
-        renderTarget: Canvas.FramebufferObject
+    // Vertical background grid lines
+    Repeater {
+        model: root.gridCols - 1
 
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+        delegate: Rectangle {
+            required property int index
 
-        onPaint: {
-            const ctx = getContext("2d")
-            ctx.clearRect(0, 0, width, height)
-
-            // Faint retro pixel grid
-            ctx.globalAlpha = 0.42
-            ctx.fillStyle = String(Style.gridGlow)
-            const colStep = width / 13
-            for (let c = 1; c <= 12; ++c) {
-                ctx.fillRect(Math.round(c * colStep), 0, 1, height)
-            }
-            const rowStep = height / 21
-            for (let r = 1; r <= 20; ++r) {
-                ctx.fillRect(0, Math.round(r * rowStep), width, 1)
-            }
-
-            // Scattered 2x2 pixel stars
-            const stars = [
-                { rx: 0.10, ry: 0.08, c: Style.neonCyan },
-                { rx: 0.86, ry: 0.12, c: Style.neonMagenta },
-                { rx: 0.22, ry: 0.26, c: Style.neonYellow },
-                { rx: 0.78, ry: 0.30, c: Style.neonCyan },
-                { rx: 0.07, ry: 0.52, c: Style.neonViolet },
-                { rx: 0.92, ry: 0.58, c: Style.neonLime },
-                { rx: 0.14, ry: 0.82, c: Style.neonMagenta },
-                { rx: 0.88, ry: 0.86, c: Style.neonCyan }
-            ]
-            ctx.globalAlpha = 0.55
-            for (let i = 0; i < stars.length; ++i) {
-                ctx.fillStyle = String(stars[i].c)
-                ctx.fillRect(Math.round(width * stars[i].rx), Math.round(height * stars[i].ry), 2, 2)
-            }
-
-            // Ultra-subtle CRT scanlines
-            ctx.globalAlpha = 0.14
-            ctx.fillStyle = "#000000"
-            for (let y = 0; y < height; y += 4) {
-                ctx.fillRect(0, y, width, 1)
-            }
-            ctx.globalAlpha = 1.0
+            x: Math.round((index + 1) * root.width / root.gridCols)
+            y: 0
+            width: 1
+            height: root.height
+            color: Qt.alpha(Style.gridGlow, 0.42)
         }
+    }
+
+    // Horizontal background grid lines
+    Repeater {
+        model: root.gridRows - 1
+
+        delegate: Rectangle {
+            required property int index
+
+            x: 0
+            y: Math.round((index + 1) * root.height / root.gridRows)
+            width: root.width
+            height: 1
+            color: Qt.alpha(Style.gridGlow, 0.42)
+        }
+    }
+
+    // 2x2 pixel stars
+    Repeater {
+        model: [
+            { xRatio: 0.10, yRatio: 0.08, color: Style.neonCyan },
+            { xRatio: 0.86, yRatio: 0.12, color: Style.neonMagenta },
+            { xRatio: 0.22, yRatio: 0.26, color: Style.neonYellow },
+            { xRatio: 0.78, yRatio: 0.30, color: Style.neonCyan },
+            { xRatio: 0.07, yRatio: 0.52, color: Style.neonViolet },
+            { xRatio: 0.92, yRatio: 0.58, color: Style.neonLime },
+            { xRatio: 0.14, yRatio: 0.82, color: Style.neonMagenta },
+            { xRatio: 0.88, yRatio: 0.86, color: Style.neonCyan }
+        ]
+
+        delegate: Rectangle {
+            required property var modelData
+
+            x: Math.round(root.width * modelData.xRatio)
+            y: Math.round(root.height * modelData.yRatio)
+            width: 2
+            height: 2
+            color: modelData.color
+            opacity: 0.55
+        }
+    }
+
+    // GPU-tiled 4x4 CRT scanlines backed by BlockImageProvider
+    Image {
+        id: scanlineOverlay
+
+        objectName: "scanlineOverlay"
+        anchors.fill: parent
+        source: "image://blocks/scanline"
+        sourceSize: Qt.size(4, 4)
+        fillMode: Image.Tile
+        asynchronous: false
+        smooth: false
+        mipmap: false
+        cache: true
     }
 }

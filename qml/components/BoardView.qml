@@ -8,7 +8,6 @@ Item {
 
     required property Engine engine
     property int cellSize: 21
-    property bool suppressNextClearCallout: false
 
     function showCallout(label: string, accentColor: color): void {
         calloutLabel.text = label
@@ -22,10 +21,12 @@ Item {
     implicitWidth: frameWidth + 4
     implicitHeight: frameHeight + 4
 
-    // Subtle outer neon cabinet glow halo
+    // Outer border halo tracking boardFrame bounce
     Rectangle {
-        x: -2
-        y: -2
+        id: outerHalo
+
+        x: boardFrame.x - 2
+        y: boardFrame.y - 2
         width: root.frameWidth + 4
         height: root.frameHeight + 4
         color: "transparent"
@@ -33,7 +34,7 @@ Item {
         border.color: Qt.alpha(boardFrame.border.color, boardFrame.pulseFlash ? 0.55 : 0.25)
     }
 
-    // Hard offset cabinet drop shadow
+    // Drop shadow (stays anchored for tactile press-into-shadow impact)
     Rectangle {
         x: 4
         y: 4
@@ -42,7 +43,7 @@ Item {
         color: Style.deepShadow
     }
 
-    // Deep CRT playfield well
+    // Playfield container
     Rectangle {
         id: boardFrame
 
@@ -60,6 +61,8 @@ Item {
         SequentialAnimation {
             id: dropBounceAnim
 
+            onStopped: boardFrame.y = 0
+
             NumberAnimation {
                 target: boardFrame
                 property: "y"
@@ -76,40 +79,99 @@ Item {
             }
         }
 
-        SequentialAnimation {
+        ParallelAnimation {
             id: pulseSlamAnim
 
-            PropertyAction {
-                target: boardFrame
-                property: "pulseFlash"
-                value: true
+            onStopped: {
+                boardFrame.pulseFlash = false
+                boardFrame.y = 0
+                pulseWave.opacity = 0
+                pulseWave.y = -pulseWave.height
+                pulseTint.opacity = 0
             }
+
+            SequentialAnimation {
+                PropertyAction {
+                    target: boardFrame
+                    property: "pulseFlash"
+                    value: true
+                }
+                NumberAnimation {
+                    target: boardFrame
+                    property: "y"
+                    to: 5
+                    duration: 55
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: boardFrame
+                    property: "y"
+                    to: -2
+                    duration: 70
+                    easing.type: Easing.OutQuad
+                }
+                NumberAnimation {
+                    target: boardFrame
+                    property: "y"
+                    to: 0
+                    duration: 95
+                    easing.type: Easing.OutBack
+                }
+            }
+
             NumberAnimation {
-                target: boardFrame
-                property: "y"
-                to: 5
-                duration: 55
+                target: pulseTint
+                property: "opacity"
+                from: 0.22
+                to: 0.0
+                duration: 210
                 easing.type: Easing.OutQuad
             }
+
             NumberAnimation {
-                target: boardFrame
+                target: pulseWave
                 property: "y"
-                to: -2
-                duration: 70
-                easing.type: Easing.OutQuad
+                from: -pulseWave.height
+                to: boardFrame.height
+                duration: 210
+                easing.type: Easing.InQuad
             }
-            NumberAnimation {
-                target: boardFrame
-                property: "y"
-                to: 0
-                duration: 95
-                easing.type: Easing.OutBack
+
+            SequentialAnimation {
+                PropertyAction {
+                    target: pulseWave
+                    property: "opacity"
+                    value: 0.95
+                }
+                PauseAnimation {
+                    duration: 120
+                }
+                NumberAnimation {
+                    target: pulseWave
+                    property: "opacity"
+                    to: 0.0
+                    duration: 90
+                    easing.type: Easing.OutQuad
+                }
             }
-            PropertyAction {
-                target: boardFrame
-                property: "pulseFlash"
-                value: false
-            }
+        }
+
+        // Single GPU-tiled 1x image rendering all 200 empty-cell CRT pips
+        Image {
+            id: wellDotGrid
+
+            objectName: "wellDotGrid"
+            x: 4
+            y: 4
+            width: root.engine.columns * root.cellSize
+            height: root.engine.rows * root.cellSize
+            source: "image://blocks/dot"
+            sourceSize: Qt.size(Math.max(1, root.cellSize), Math.max(1, root.cellSize))
+            fillMode: Image.Tile
+            asynchronous: false
+            smooth: false
+            mipmap: false
+            cache: true
         }
 
         Grid {
@@ -134,15 +196,46 @@ Item {
             }
         }
 
-        // Pixel arcade floating callout banner
+        // Brief interior magenta tint flash during Gravity Pulse
+        Rectangle {
+            id: pulseTint
+
+            anchors.fill: parent
+            color: Style.neonMagenta
+            opacity: 0
+            visible: opacity > 0
+        }
+
+        // Downward neon gravity shockwave bar sweeping top-to-bottom on Pulse
+        Rectangle {
+            id: pulseWave
+
+            objectName: "pulseWave"
+            x: 2
+            y: -height
+            width: parent.width - 4
+            height: 44
+            opacity: 0
+            visible: opacity > 0
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "transparent" }
+                GradientStop { position: 0.72; color: Qt.alpha(Style.neonMagenta, 0.42) }
+                GradientStop { position: 0.94; color: Qt.alpha(Style.neonCyan, 0.55) }
+                GradientStop { position: 1.0; color: Qt.alpha("#FFFFFF", 0.85) }
+            }
+        }
+
+        // Floating score/level callout banner
         Rectangle {
             id: calloutBox
 
+            objectName: "calloutBox"
             anchors.horizontalCenter: parent.horizontalCenter
             y: parent.height * 0.38
-            width: calloutLabel.implicitWidth + 22
+            width: Math.min(boardFrame.width - 16, calloutLabel.implicitWidth + 22)
             height: 30
             opacity: 0
+            visible: opacity > 0
             color: Qt.alpha(Style.bgTop, 0.92)
             border.width: 2
             border.color: calloutLabel.color
@@ -151,19 +244,28 @@ Item {
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: 2
                 anchors.verticalCenterOffset: 2
+                width: Math.max(0, parent.width - 12)
+                horizontalAlignment: Text.AlignHCenter
                 text: calloutLabel.text
                 font: calloutLabel.font
                 color: Style.neonMagenta
                 opacity: 0.8
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 6
             }
 
             Text {
                 id: calloutLabel
 
+                objectName: "calloutLabel"
                 anchors.centerIn: parent
+                width: Math.max(0, parent.width - 12)
+                horizontalAlignment: Text.AlignHCenter
                 color: Style.neonYellow
                 font.family: Style.fontDisplay
                 font.pixelSize: 10
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 6
             }
         }
 
@@ -206,33 +308,26 @@ Item {
         function onPieceLocked(dropDistance: int, hardDropped: bool): void {
             if (hardDropped && dropDistance > 0) {
                 pulseSlamAnim.stop()
-                boardFrame.pulseFlash = false
                 dropBounceAnim.restart()
             }
         }
 
-        function onPulseTriggered(settledCells: int, cascadeLines: int): void {
+        function onPulseTriggered(cascadeLines: int): void {
             dropBounceAnim.stop()
             pulseSlamAnim.restart()
-            if (cascadeLines > 0) {
-                root.suppressNextClearCallout = true
-                root.showCallout(qsTr("CASCADE x%1!").arg(cascadeLines), Style.neonMagenta)
-            } else {
+            if (cascadeLines === 0) {
                 root.showCallout(qsTr("PULSE DROP!"), Style.neonMagenta)
             }
         }
 
-        function onLinesCleared(count: int, combo: int, rows: var): void {
-            if (root.suppressNextClearCallout) {
-                root.suppressNextClearCallout = false
-                return
-            }
-
+        function onLinesCleared(count: int, combo: int, fromPulse: bool): void {
             let label = qsTr("CLEAR!")
             let tone = Style.neonCyan
 
-            if (count > 4) {
-                label = qsTr("MEGA x%1!").arg(count)
+            if (fromPulse) {
+                label = count > 4
+                    ? qsTr("MEGA x%1!").arg(count)
+                    : qsTr("CASCADE x%1!").arg(count)
                 tone = Style.neonMagenta
             } else if (count === 4) {
                 label = qsTr("KUBEDROP!")
@@ -246,6 +341,7 @@ Item {
             }
 
             if (combo > 0) {
+                // combo 1 is the 2nd consecutive clear -> display "x2".
                 label += " x" + (combo + 1)
             }
             root.showCallout(label, tone)

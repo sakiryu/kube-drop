@@ -4,24 +4,76 @@
 
 #include <algorithm>
 #include <array>
+#include <utility>
 
 namespace KubeDrop {
 
 namespace {
 
 constexpr int ClockNotifyIntervalMs = 50;
+constexpr int SoftDropPoints = 1;
+constexpr int HardDropPointsPerRow = 2;
+constexpr int ExtraCascadeLinePoints = 300;
+constexpr int ComboBonusPerLevel = 50;
+constexpr int PulseBonusPerLine = 150;
+constexpr int MaxOverlapLiftY = -2;
 
 } // namespace
 
 /*!
     \class KubeDrop::Engine
     \inmodule KubeDrop
+    \inheaderfile Engine.h
     \brief Single QML-exposed controller driving the KubeDrop simulation loop.
 
     Engine coordinates the 7-bag piece generator, SRS rotation with wall kicks,
     lock delay, gravity timing, Hold/Next slots, Gravity Pulse cascades, scoring,
     and Endless/Sprint40 modes. QML interacts exclusively through its properties,
     invokable actions, and feedback signals.
+*/
+
+/*!
+    \struct KubeDrop::Engine::Config
+    \inmodule KubeDrop
+    \inheaderfile Engine.h
+    \brief Timing and progression parameters injected into \l {KubeDrop::Engine}.
+
+    Default values match standard KubeDrop rules; unit tests override fields such as
+    \c lockDelayMs, \c lineClearDelayMs, or \c sprintTargetLines for fast,
+    deterministic runs. Out-of-range values are clamped automatically on construction.
+*/
+
+/*!
+    \variable KubeDrop::Engine::Config::lockDelayMs
+    \brief Duration in milliseconds a grounded piece waits before locking (default 400).
+*/
+
+/*!
+    \variable KubeDrop::Engine::Config::lineClearDelayMs
+    \brief Flash delay in milliseconds before completed rows collapse (default 220).
+*/
+
+/*!
+    \variable KubeDrop::Engine::Config::sprintTargetLines
+    \brief Number of cleared lines required to win Sprint40 mode (default 40).
+*/
+
+/*!
+    \variable KubeDrop::Engine::Config::linesPerLevel
+    \brief Number of cleared lines per speed level increase (default 10).
+*/
+
+/*!
+    \variable KubeDrop::Engine::Config::pulseChargeTarget
+    \brief Number of cleared lines required to charge Gravity Pulse (default 4).
+*/
+
+/*!
+    \typedef KubeDrop::Engine::PieceGenerator
+    \brief Callback returning the next \c PieceType to enqueue in place of the 7-bag randomizer.
+
+    Pass a generator to \l setPieceGenerator() to drive deterministic piece sequences
+    in tests, or pass an empty function to restore the standard shuffled 7-bag.
 */
 
 /*!
@@ -46,6 +98,134 @@ constexpr int ClockNotifyIntervalMs = 50;
     \value Sprint40 Clear 40 lines as quickly as possible.
 */
 
+/*!
+    \property KubeDrop::Engine::boardModel
+    \brief The 200-cell QAbstractListModel exposed to QML for rendering the playfield.
+*/
+
+/*!
+    \property KubeDrop::Engine::columns
+    \brief Fixed column count of the playfield (10).
+*/
+
+/*!
+    \property KubeDrop::Engine::rows
+    \brief Fixed row count of the playfield (20).
+*/
+
+/*!
+    \property KubeDrop::Engine::state
+    \brief Current lifecycle state of the active round.
+*/
+
+/*!
+    \property KubeDrop::Engine::mode
+    \brief Active game mode (\c Endless or \c Sprint40).
+*/
+
+/*!
+    \property KubeDrop::Engine::score
+    \brief Current round score including drop, clear, combo, and Gravity Pulse bonuses.
+*/
+
+/*!
+    \property KubeDrop::Engine::level
+    \brief Current speed level, starting at 1 and advancing every \c linesPerLevel lines.
+*/
+
+/*!
+    \property KubeDrop::Engine::lines
+    \brief Total lines cleared during the current round.
+*/
+
+/*!
+    \property KubeDrop::Engine::sprintTargetLines
+    \brief Target line count required to win \c Sprint40 mode (default 40).
+*/
+
+/*!
+    \property KubeDrop::Engine::elapsedMs
+    \brief Active play duration in milliseconds (paused during \c State::Paused).
+*/
+
+/*!
+    \property KubeDrop::Engine::nextPiece
+    \brief Numeric PieceType identifier (\c 1..7, or \c 0 when idle) of the upcoming piece.
+*/
+
+/*!
+    \property KubeDrop::Engine::holdPiece
+    \brief Numeric PieceType identifier stored in the Hold slot (\c 0 when empty).
+*/
+
+/*!
+    \property KubeDrop::Engine::canHold
+    \brief Whether the Hold slot can still be used before the current piece locks.
+*/
+
+/*!
+    \property KubeDrop::Engine::pulseCharge
+    \brief Current Gravity Pulse meter charge from \c 0 up to \l pulseTarget.
+*/
+
+/*!
+    \property KubeDrop::Engine::pulseTarget
+    \brief Number of cleared lines required to fully charge Gravity Pulse (default 4).
+*/
+
+/*!
+    \property KubeDrop::Engine::pulseReady
+    \brief \c true when \l pulseCharge has reached \l pulseTarget.
+*/
+
+/*!
+    \property KubeDrop::Engine::pulseAvailable
+    \brief \c true when Gravity Pulse is fully charged, play is active, and at least one gap exists.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::pieceMoved()
+    Emitted after the active piece moves horizontally or swaps via \l hold().
+*/
+
+/*!
+    \fn void KubeDrop::Engine::pieceRotated()
+    Emitted after the active piece rotates clockwise or counter-clockwise.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::pieceLocked(int dropDistance, bool hardDropped)
+    Emitted when the active piece locks into the board after dropping \a dropDistance rows.
+    \a hardDropped is \c true when triggered by \l hardDrop().
+*/
+
+/*!
+    \fn void KubeDrop::Engine::pulseTriggered(int cascadeLines)
+    Emitted when Gravity Pulse fires, reporting the number of complete rows (\a cascadeLines)
+    formed by the cascade.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::linesCleared(int count, int combo, bool fromPulse)
+    Emitted as \a count rows begin their clear flash at streak \a combo.
+    \a fromPulse is \c true when triggered by a Gravity Pulse cascade.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::levelUp(int newLevel)
+    Emitted when clearing lines advances the speed level to \a newLevel.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::ended(int finalScore, int totalLines)
+    Emitted on top-out with the round's \a finalScore and \a totalLines cleared.
+*/
+
+/*!
+    \fn void KubeDrop::Engine::won(int elapsedMs)
+    Emitted on \c Sprint40 completion with the winning \a elapsedMs time.
+*/
+
 Engine::Engine(QObject *parent)
     : Engine(Config{}, parent)
 {
@@ -53,7 +233,7 @@ Engine::Engine(QObject *parent)
 
 Engine::Engine(const Config &config, QObject *parent)
     : QObject(parent)
-    , m_config(config)
+    , m_config(sanitizeConfig(config))
     , m_boardModel(new BoardModel(this))
     , m_rng(QRandomGenerator::global()->generate())
 {
@@ -65,14 +245,15 @@ Engine::Engine(const Config &config, QObject *parent)
     m_lockTimer.setInterval(m_config.lockDelayMs);
     connect(&m_lockTimer, &QTimer::timeout, this, [this]() {
         if (m_state == State::Playing && isGrounded()) {
-            lockActivePiece(0, false);
+            lockActivePiece();
         }
     });
 
     m_clearTimer.setSingleShot(true);
     m_clearTimer.setTimerType(Qt::PreciseTimer);
     m_clearTimer.setInterval(m_config.lineClearDelayMs);
-    connect(&m_clearTimer, &QTimer::timeout, this, [this]() { finishLineClear(false); });
+    connect(&m_clearTimer, &QTimer::timeout, this,
+            [this]() { finishLineClear(AfterClear::Resume); });
 
     m_clockTimer.setInterval(ClockNotifyIntervalMs);
     connect(&m_clockTimer, &QTimer::timeout, this, &Engine::elapsedMsChanged);
@@ -118,9 +299,9 @@ int Engine::lines() const noexcept
     return m_lines;
 }
 
-int Engine::remainingLines() const noexcept
+int Engine::sprintTargetLines() const noexcept
 {
-    return (m_mode == Mode::Sprint40) ? std::max(0, m_config.sprintTargetLines - m_lines) : 0;
+    return m_config.sprintTargetLines;
 }
 
 int Engine::elapsedMs() const noexcept
@@ -131,12 +312,12 @@ int Engine::elapsedMs() const noexcept
 
 int Engine::nextPiece() const noexcept
 {
-    return m_bag.empty() ? static_cast<int>(PieceType::None) : static_cast<int>(m_bag.front());
+    return pieceId(m_bag.empty() ? PieceType::None : m_bag.front());
 }
 
 int Engine::holdPiece() const noexcept
 {
-    return static_cast<int>(m_holdPiece);
+    return pieceId(m_holdPiece);
 }
 
 bool Engine::canHold() const noexcept
@@ -175,25 +356,27 @@ bool Engine::pulseAvailable() const noexcept
 */
 void Engine::start(Mode mode)
 {
+    const int prevNext = nextPiece();
     resetSession(mode);
     ensureBagReady();
 
-    if (!spawnPieceType(takeNextPiece())) {
-        haltRound(State::Over);
-        emit stateChanged();
-        emit ended(m_score, m_lines);
+    const PieceType initialPiece = popNextPiece();
+    notifyNextPieceIfChanged(prevNext);
+
+    if (!spawnPieceType(initialPiece)) {
+        endWithTopOut();
         return;
     }
 
-    const bool stateWasPlaying = (m_state == State::Playing);
+    const bool didStateChange = (m_state != State::Playing);
     m_state = State::Playing;
     syncModel();
 
     m_gravityTimer.start(gravityIntervalMs(m_level));
     startStopwatch();
-    refreshLockTimer(false);
+    syncLockTimer();
 
-    if (!stateWasPlaying) {
+    if (didStateChange) {
         emit stateChanged();
     }
 }
@@ -214,16 +397,13 @@ void Engine::stop()
 {
     const int prevNext = nextPiece();
     resetSession(m_mode);
+    notifyNextPieceIfChanged(prevNext);
 
-    if (nextPiece() != prevNext) {
-        emit nextPieceChanged();
-    }
-
-    const bool stateDidChange = (m_state != State::Idle);
+    const bool didStateChange = (m_state != State::Idle);
     m_state = State::Idle;
     syncModel();
 
-    if (stateDidChange) {
+    if (didStateChange) {
         emit stateChanged();
     }
 }
@@ -249,7 +429,7 @@ void Engine::setPaused(bool paused)
     if (paused) {
         if (m_state == State::LineClearing) {
             pauseStopwatch();
-            finishLineClear(true);
+            finishLineClear(AfterClear::Pause);
             return;
         }
         if (m_state != State::Playing) {
@@ -277,19 +457,14 @@ void Engine::setPaused(bool paused)
     updatePulseAvailability();
     startStopwatch();
 
+    const int remainingGravity = std::exchange(m_remainingGravityMs, 0);
+    const int remainingLock = std::exchange(m_remainingLockMs, 0);
     const int gravityDelay =
-        (m_remainingGravityMs > 0) ? m_remainingGravityMs : gravityIntervalMs(m_level);
-    const int lockDelay = (m_remainingLockMs > 0) ? m_remainingLockMs : m_config.lockDelayMs;
-    m_remainingGravityMs = 0;
-    m_remainingLockMs = 0;
+        (remainingGravity > 0) ? remainingGravity : gravityIntervalMs(m_level);
+    const int lockDelay = (remainingLock > 0) ? remainingLock : m_config.lockDelayMs;
     m_gravityTimer.start(gravityDelay);
 
     if (isGrounded()) {
-        if (m_lockResets >= MaxLockResets) {
-            emit stateChanged();
-            lockActivePiece(0, false);
-            return;
-        }
         m_lockTimer.start(lockDelay);
     }
 
@@ -322,15 +497,14 @@ bool Engine::softDrop()
         return false;
     }
     if (!tryMove(0, 1)) {
-        refreshLockTimer(false);
+        syncLockTimer();
         return false;
     }
 
-    setScore(m_score + 1);
+    setProperty(m_score, m_score + SoftDropPoints, &Engine::scoreChanged);
     m_gravityTimer.start(gravityIntervalMs(m_level));
-    if (!refreshLockTimer(false)) {
-        syncModel();
-    }
+    syncLockTimer();
+    syncModel();
     return true;
 }
 
@@ -349,7 +523,7 @@ void Engine::hardDrop()
     m_activePiece.y = targetY;
 
     if (distance > 0) {
-        setScore(m_score + distance * 2);
+        setProperty(m_score, m_score + distance * HardDropPointsPerRow, &Engine::scoreChanged);
     }
     lockActivePiece(distance, true);
 }
@@ -383,22 +557,19 @@ bool Engine::hold()
     }
 
     const PieceType previousHold = m_holdPiece;
-    setHoldPiece(m_activePiece.type);
-    setCanHold(false);
+    setProperty(m_holdPiece, m_activePiece.type, &Engine::holdPieceChanged);
+    setProperty(m_canHold, false, &Engine::canHoldChanged);
 
     const PieceType nextType = (previousHold == PieceType::None) ? takeNextPiece() : previousHold;
     if (!spawnPieceType(nextType)) {
-        haltRound(State::Over);
-        emit stateChanged();
-        emit ended(m_score, m_lines);
+        endWithTopOut();
         return false;
     }
 
     m_gravityTimer.start(gravityIntervalMs(m_level));
-    if (!refreshLockTimer(false)) {
-        syncModel();
-        emit pieceMoved();
-    }
+    syncLockTimer();
+    syncModel();
+    emit pieceMoved();
     return true;
 }
 
@@ -410,37 +581,35 @@ bool Engine::hold()
 */
 bool Engine::triggerPulse()
 {
-    if (m_state != State::Playing || !pulseReady() || !m_board.canCascade()) {
+    if (!computePulseAvailable(m_pulseCharge)) {
         return false;
     }
 
-    const int settledCells = m_board.applyGravityCascade();
-    m_pulseCharge = 0;
-    m_pulseAvailable = false;
-
+    m_board.applyGravityCascade();
     m_pendingClearRows = m_board.fullRows();
+
     if (!m_pendingClearRows.empty()) {
-        const QVariantList rowList = beginLineClear(true);
-        emit pulseChanged();
+        const int clearCount = beginLineClear(ClearSource::GravityPulse);
         emit stateChanged();
-        emit pulseTriggered(settledCells, static_cast<int>(m_pendingClearRows.size()));
-        emit linesCleared(static_cast<int>(m_pendingClearRows.size()), combo(), rowList);
+        emit pulseTriggered(clearCount);
+        emit linesCleared(clearCount, combo(), true);
         return true;
     }
 
     if (!resolveActivePieceOverlap()) {
-        haltRound(State::Over);
-        emit pulseChanged();
-        emit stateChanged();
-        emit pulseTriggered(settledCells, 0);
+        setPulseCharge(0);
+        if (haltRound(State::Over)) {
+            emit stateChanged();
+        }
+        emit pulseTriggered(0);
         emit ended(m_score, m_lines);
         return true;
     }
 
-    refreshLockTimer(false);
+    syncLockTimer();
     syncModel();
-    emit pulseChanged();
-    emit pulseTriggered(settledCells, 0);
+    setPulseCharge(0);
+    emit pulseTriggered(0);
     return true;
 }
 
@@ -471,94 +640,46 @@ PieceState Engine::activePiece() const noexcept
     return m_activePiece;
 }
 
+Engine::Config Engine::sanitizeConfig(Config config) noexcept
+{
+    config.lockDelayMs = std::max(0, config.lockDelayMs);
+    config.lineClearDelayMs = std::max(0, config.lineClearDelayMs);
+    config.sprintTargetLines = std::max(1, config.sprintTargetLines);
+    config.linesPerLevel = std::max(1, config.linesPerLevel);
+    config.pulseChargeTarget = std::max(1, config.pulseChargeTarget);
+    return config;
+}
+
 int Engine::gravityIntervalMs(int level) noexcept
 {
-    constexpr std::array<int, 15> Intervals = {800, 715, 635, 560, 490, 425, 365, 310,
-                                               260, 215, 175, 140, 115, 95,  75};
-    const int idx = std::clamp(level - 1, 0, static_cast<int>(Intervals.size()) - 1);
-    return Intervals[static_cast<std::size_t>(idx)];
+    constexpr int LevelCount = 15;
+    constexpr std::array<int, LevelCount> Intervals = {800, 715, 635, 560, 490, 425, 365, 310,
+                                                       260, 215, 175, 140, 115, 95,  75};
+    const int idx = std::clamp(level - 1, 0, LevelCount - 1);
+    return Intervals[idx];
 }
 
 int Engine::lineClearPoints(int count, int level) noexcept
 {
+    constexpr std::array<int, 4> BasePoints = {100, 300, 500, 800};
     if (count <= 0) {
         return 0;
     }
-    switch (count) {
-    case 1:
-        return 100 * level;
-    case 2:
-        return 300 * level;
-    case 3:
-        return 500 * level;
-    default:
-        return (800 + (count - 4) * 300) * level;
-    }
+    const int base = (count <= 4) ? BasePoints[count - 1]
+                                  : (BasePoints.back() + (count - 4) * ExtraCascadeLinePoints);
+    return base * level;
 }
 
-void Engine::setScore(int newScore)
+bool Engine::computePulseAvailable(int charge) const
 {
-    if (m_score == newScore) {
-        return;
-    }
-    m_score = newScore;
-    emit scoreChanged();
-}
-
-void Engine::setLevel(int newLevel)
-{
-    if (m_level == newLevel) {
-        return;
-    }
-    m_level = newLevel;
-    emit levelChanged();
-}
-
-void Engine::setLines(int newLines)
-{
-    if (m_lines == newLines) {
-        return;
-    }
-    const int prevRemaining = remainingLines();
-    m_lines = newLines;
-    emit linesChanged();
-    if (remainingLines() != prevRemaining) {
-        emit remainingLinesChanged();
-    }
-}
-
-void Engine::setCombo(int newCombo)
-{
-    const int prevVisible = combo();
-    m_combo = newCombo;
-    if (combo() != prevVisible) {
-        emit comboChanged();
-    }
-}
-
-void Engine::setCanHold(bool allowed)
-{
-    if (m_canHold == allowed) {
-        return;
-    }
-    m_canHold = allowed;
-    emit canHoldChanged();
-}
-
-void Engine::setHoldPiece(PieceType piece)
-{
-    if (m_holdPiece == piece) {
-        return;
-    }
-    m_holdPiece = piece;
-    emit holdPieceChanged();
+    return (m_state == State::Playing) && (charge >= m_config.pulseChargeTarget) &&
+           m_board.canCascade();
 }
 
 void Engine::setPulseCharge(int charge)
 {
     const int clamped = std::clamp(charge, 0, m_config.pulseChargeTarget);
-    const bool nextAvailable = (m_state == State::Playing) &&
-                               (clamped >= m_config.pulseChargeTarget) && m_board.canCascade();
+    const bool nextAvailable = computePulseAvailable(clamped);
     if (m_pulseCharge == clamped && m_pulseAvailable == nextAvailable) {
         return;
     }
@@ -572,87 +693,92 @@ void Engine::updatePulseAvailability()
     setPulseCharge(m_pulseCharge);
 }
 
+void Engine::notifyNextPieceIfChanged(int prevNext)
+{
+    if (nextPiece() != prevNext) {
+        emit nextPieceChanged();
+    }
+}
+
 void Engine::resetSession(Mode newMode)
 {
     stopTimers();
     resetStopwatch();
 
-    const int prevRemaining = remainingLines();
-    const int prevLines = m_lines;
-    const bool modeDidChange = (m_mode != newMode);
-    m_mode = newMode;
-
     m_board.clear();
     m_bag.clear();
     m_pendingClearRows.clear();
     m_activePiece = PieceState{};
-    m_isPulseClear = false;
+    m_clearSource = ClearSource::PieceLock;
     m_remainingGravityMs = 0;
     m_remainingLockMs = 0;
     m_lockResets = 0;
     m_lowestPieceY = 0;
+    m_combo = -1;
 
-    setHoldPiece(PieceType::None);
-    setCanHold(true);
-    setScore(0);
-    setLevel(1);
-    m_lines = 0;
-    setCombo(-1);
+    setProperty(m_mode, newMode, &Engine::modeChanged);
+    setProperty(m_holdPiece, PieceType::None, &Engine::holdPieceChanged);
+    setProperty(m_canHold, true, &Engine::canHoldChanged);
+    setProperty(m_score, 0, &Engine::scoreChanged);
+    setProperty(m_level, 1, &Engine::levelChanged);
+    setProperty(m_lines, 0, &Engine::linesChanged);
     setPulseCharge(0);
-
-    if (modeDidChange) {
-        emit modeChanged();
-    }
-    if (prevLines != 0) {
-        emit linesChanged();
-    }
-    if (remainingLines() != prevRemaining) {
-        emit remainingLinesChanged();
-    }
 }
 
-void Engine::haltRound(State finalState)
+bool Engine::haltRound(State finalState)
 {
     stopTimers();
     pauseStopwatch();
+    const bool didStateChange = (m_state != finalState);
     m_state = finalState;
     updatePulseAvailability();
     syncModel();
+    return didStateChange;
+}
+
+void Engine::endWithTopOut()
+{
+    if (haltRound(State::Over)) {
+        emit stateChanged();
+    }
+    emit ended(m_score, m_lines);
 }
 
 void Engine::ensureBagReady()
 {
+    constexpr std::size_t MinBufferedPieces = 2; // current spawn + visible NEXT preview
     if (m_pieceGenerator) {
-        while (m_bag.size() < 2) {
+        while (m_bag.size() < MinBufferedPieces) {
             m_bag.push_back(m_pieceGenerator());
         }
         return;
     }
-    if (m_bag.size() < 2) {
+    if (m_bag.size() < MinBufferedPieces) {
         refillBag();
     }
 }
 
 void Engine::refillBag()
 {
-    std::array<PieceType, PieceTypeCount> bag = {PieceType::I, PieceType::O, PieceType::T,
-                                                 PieceType::S, PieceType::Z, PieceType::J,
-                                                 PieceType::L};
-    std::shuffle(bag.begin(), bag.end(), m_rng);
-    for (PieceType piece : bag) {
-        m_bag.push_back(piece);
-    }
+    auto bag = AllPieceTypes;
+    std::ranges::shuffle(bag, m_rng);
+    m_bag.insert(m_bag.end(), bag.begin(), bag.end());
 }
 
-PieceType Engine::takeNextPiece()
+PieceType Engine::popNextPiece()
 {
     ensureBagReady();
     const PieceType next = m_bag.front();
     m_bag.pop_front();
     ensureBagReady();
-    if (m_bag.front() != next) {
-        emit nextPieceChanged();
-    }
+    return next;
+}
+
+PieceType Engine::takeNextPiece()
+{
+    const int prevNext = nextPiece();
+    const PieceType next = popNextPiece();
+    notifyNextPieceIfChanged(prevNext);
     return next;
 }
 
@@ -665,6 +791,15 @@ bool Engine::spawnPieceType(PieceType type)
     return m_board.canPlace(m_activePiece);
 }
 
+void Engine::applyActivePiece(const PieceState &candidate)
+{
+    m_activePiece = candidate;
+    if (m_activePiece.y > m_lowestPieceY) {
+        m_lowestPieceY = m_activePiece.y;
+        m_lockResets = 0;
+    }
+}
+
 bool Engine::resolveActivePieceOverlap()
 {
     if (m_activePiece.type == PieceType::None || m_board.canPlace(m_activePiece)) {
@@ -672,7 +807,7 @@ bool Engine::resolveActivePieceOverlap()
     }
 
     PieceState candidate = m_activePiece;
-    while (candidate.y >= -2) {
+    while (candidate.y > MaxOverlapLiftY) {
         --candidate.y;
         if (m_board.canPlace(candidate)) {
             m_activePiece = candidate;
@@ -689,7 +824,7 @@ bool Engine::moveHorizontal(int dx)
     if (m_state != State::Playing || !tryMove(dx, 0)) {
         return false;
     }
-    if (!refreshLockTimer(true)) {
+    if (!handleGroundedManipulation()) {
         syncModel();
         emit pieceMoved();
     }
@@ -705,11 +840,7 @@ bool Engine::tryMove(int dx, int dy)
         return false;
     }
 
-    m_activePiece = candidate;
-    if (m_activePiece.y > m_lowestPieceY) {
-        m_lowestPieceY = m_activePiece.y;
-        m_lockResets = 0;
-    }
+    applyActivePiece(candidate);
     return true;
 }
 
@@ -723,18 +854,14 @@ bool Engine::tryRotate(int delta)
     const int toRot = normalizeRotation(fromRot + delta);
     const KickOffsets kicks = wallKicks(m_activePiece.type, fromRot, toRot);
 
-    for (const CellOffset &offset : kicks) {
+    for (const KickDelta &kick : kicks) {
         PieceState candidate = m_activePiece;
         candidate.rotation = toRot;
-        candidate.x += offset.x;
-        candidate.y += offset.y;
+        candidate.x += kick.dx;
+        candidate.y += kick.dy;
         if (m_board.canPlace(candidate)) {
-            m_activePiece = candidate;
-            if (m_activePiece.y > m_lowestPieceY) {
-                m_lowestPieceY = m_activePiece.y;
-                m_lockResets = 0;
-            }
-            if (!refreshLockTimer(true)) {
+            applyActivePiece(candidate);
+            if (!handleGroundedManipulation()) {
                 syncModel();
                 emit pieceRotated();
             }
@@ -751,23 +878,30 @@ bool Engine::isGrounded() const
     return !m_board.canPlace(below);
 }
 
-bool Engine::refreshLockTimer(bool isManipulation)
+void Engine::syncLockTimer()
+{
+    if (!isGrounded()) {
+        m_lockTimer.stop();
+        return;
+    }
+    if (!m_lockTimer.isActive()) {
+        m_lockTimer.start(m_config.lockDelayMs);
+    }
+}
+
+bool Engine::handleGroundedManipulation()
 {
     if (!isGrounded()) {
         m_lockTimer.stop();
         return false;
     }
 
-    if (isManipulation) {
-        ++m_lockResets;
-    }
+    ++m_lockResets;
     if (m_lockResets >= MaxLockResets) {
-        lockActivePiece(0, false);
+        lockActivePiece();
         return true;
     }
-    if (isManipulation || !m_lockTimer.isActive()) {
-        m_lockTimer.start(m_config.lockDelayMs);
-    }
+    m_lockTimer.start(m_config.lockDelayMs);
     return false;
 }
 
@@ -784,7 +918,8 @@ void Engine::stepGravity()
     }
 
     const bool moved = tryMove(0, 1);
-    if (!refreshLockTimer(false) && moved) {
+    syncLockTimer();
+    if (moved) {
         syncModel();
     }
 }
@@ -798,28 +933,30 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
     m_activePiece = PieceState{};
 
     if (!insideBoard) {
-        haltRound(State::Over);
-        emit stateChanged();
+        if (haltRound(State::Over)) {
+            emit stateChanged();
+        }
         emit pieceLocked(dropDistance, hardDropped);
         emit ended(m_score, m_lines);
         return;
     }
 
-    setCanHold(true);
+    setProperty(m_canHold, true, &Engine::canHoldChanged);
 
     m_pendingClearRows = m_board.fullRows();
     if (!m_pendingClearRows.empty()) {
-        const QVariantList rowList = beginLineClear(false);
+        const int clearCount = beginLineClear(ClearSource::PieceLock);
         emit stateChanged();
         emit pieceLocked(dropDistance, hardDropped);
-        emit linesCleared(static_cast<int>(m_pendingClearRows.size()), combo(), rowList);
+        emit linesCleared(clearCount, combo(), false);
         return;
     }
 
-    setCombo(-1);
+    m_combo = -1;
     if (!spawnPieceType(takeNextPiece())) {
-        haltRound(State::Over);
-        emit stateChanged();
+        if (haltRound(State::Over)) {
+            emit stateChanged();
+        }
         emit pieceLocked(dropDistance, hardDropped);
         emit ended(m_score, m_lines);
         return;
@@ -828,13 +965,13 @@ void Engine::lockActivePiece(int dropDistance, bool hardDropped)
     updatePulseAvailability();
     syncModel();
     m_gravityTimer.start(gravityIntervalMs(m_level));
-    refreshLockTimer(false);
+    syncLockTimer();
     emit pieceLocked(dropDistance, hardDropped);
 }
 
-QVariantList Engine::beginLineClear(bool isPulseClear)
+int Engine::beginLineClear(ClearSource source)
 {
-    m_isPulseClear = isPulseClear;
+    m_clearSource = source;
     m_gravityTimer.stop();
     m_lockTimer.stop();
 
@@ -845,103 +982,99 @@ QVariantList Engine::beginLineClear(bool isPulseClear)
     }
 
     m_state = State::LineClearing;
-    if (!isPulseClear) {
+    if (source == ClearSource::GravityPulse) {
+        setPulseCharge(0);
+    } else {
         updatePulseAvailability();
     }
     syncModel();
 
-    QVariantList rowList;
-    rowList.reserve(static_cast<qsizetype>(m_pendingClearRows.size()));
-    for (int row : m_pendingClearRows) {
-        rowList.append(row);
-    }
-
-    setCombo(m_combo + 1);
+    ++m_combo;
     m_clearTimer.start(m_config.lineClearDelayMs);
-    return rowList;
+    return pendingCount;
 }
 
-void Engine::finishLineClear(bool pauseAfter)
+Engine::ClearOutcome Engine::applyClearRewards(int clearedCount, ClearSource source)
+{
+    ClearOutcome outcome;
+    outcome.nextPulseCharge = m_pulseCharge;
+
+    if (clearedCount <= 0) {
+        return outcome;
+    }
+
+    const bool fromPulse = (source == ClearSource::GravityPulse);
+    const int basePoints = lineClearPoints(clearedCount, m_level);
+    const int comboBonus = (m_combo > 0) ? (ComboBonusPerLevel * m_combo * m_level) : 0;
+    const int pulseBonus = fromPulse ? (PulseBonusPerLine * clearedCount * m_level) : 0;
+    setProperty(m_score, m_score + basePoints + comboBonus + pulseBonus, &Engine::scoreChanged);
+
+    const int newTotalLines = m_lines + clearedCount;
+    setProperty(m_lines, newTotalLines, &Engine::linesChanged);
+
+    if (!fromPulse) {
+        outcome.nextPulseCharge = std::min(m_config.pulseChargeTarget, m_pulseCharge + clearedCount);
+    }
+
+    if (m_mode == Mode::Sprint40 && m_lines >= m_config.sprintTargetLines) {
+        outcome.nextState = State::Victory;
+    } else {
+        const int newLevel = (newTotalLines / m_config.linesPerLevel) + 1;
+        if (newLevel > m_level) {
+            setProperty(m_level, newLevel, &Engine::levelChanged);
+            outcome.didLevelUp = true;
+        }
+    }
+
+    return outcome;
+}
+
+void Engine::finishLineClear(AfterClear afterClear)
 {
     m_clearTimer.stop();
     if (m_state != State::LineClearing) {
         return;
     }
 
-    const int prevCharge = m_pulseCharge;
-    const bool prevAvailable = m_pulseAvailable;
-    const bool wasPulseClear = m_isPulseClear;
-    m_isPulseClear = false;
-
+    const ClearSource clearSource = std::exchange(m_clearSource, ClearSource::PieceLock);
     const int clearedCount = m_board.clearRows(m_pendingClearRows);
     m_pendingClearRows.clear();
 
-    bool didLevelUp = false;
-    State nextState = State::Playing;
+    ClearOutcome outcome = applyClearRewards(clearedCount, clearSource);
 
-    if (clearedCount > 0) {
-        const int basePoints = lineClearPoints(clearedCount, m_level);
-        const int comboBonus = (m_combo > 0) ? (50 * m_combo * m_level) : 0;
-        const int pulseBonus = wasPulseClear ? (150 * clearedCount * m_level) : 0;
-        setScore(m_score + basePoints + comboBonus + pulseBonus);
-
-        const int newTotalLines = m_lines + clearedCount;
-        setLines(newTotalLines);
-
-        if (!wasPulseClear) {
-            m_pulseCharge = std::min(m_config.pulseChargeTarget, m_pulseCharge + clearedCount);
-        }
-
-        if (m_mode == Mode::Sprint40 && m_lines >= m_config.sprintTargetLines) {
-            nextState = State::Victory;
-        } else {
-            const int newLevel = (newTotalLines / m_config.linesPerLevel) + 1;
-            if (newLevel > m_level) {
-                setLevel(newLevel);
-                didLevelUp = true;
-            }
-        }
-    }
-
-    if (nextState == State::Playing) {
+    if (outcome.nextState == State::Playing) {
         // Preserve an in-flight piece across a Gravity Pulse cascade clear.
         const bool placementOk = (m_activePiece.type == PieceType::None)
                                      ? spawnPieceType(takeNextPiece())
                                      : resolveActivePieceOverlap();
         if (!placementOk) {
-            nextState = State::Over;
-        } else if (pauseAfter) {
-            nextState = State::Paused;
+            outcome.nextState = State::Over;
+        } else if (afterClear == AfterClear::Pause) {
+            outcome.nextState = State::Paused;
         }
     }
 
-    m_state = nextState;
-    if (nextState == State::Playing) {
-        m_pulseAvailable = pulseReady() && m_board.canCascade();
+    if (outcome.nextState == State::Playing) {
+        m_state = State::Playing;
         syncModel();
         m_gravityTimer.start(gravityIntervalMs(m_level));
-        refreshLockTimer(false);
+        syncLockTimer();
     } else {
-        if (nextState == State::Paused) {
+        if (outcome.nextState == State::Paused) {
             m_remainingGravityMs = gravityIntervalMs(m_level);
             m_remainingLockMs = 0;
         }
-        stopTimers();
-        pauseStopwatch();
-        m_pulseAvailable = false;
-        syncModel();
+        haltRound(outcome.nextState);
     }
 
-    if (m_pulseCharge != prevCharge || m_pulseAvailable != prevAvailable) {
-        emit pulseChanged();
-    }
+    setPulseCharge(outcome.nextPulseCharge);
     emit stateChanged();
-    if (didLevelUp) {
+    if (outcome.didLevelUp) {
         emit levelUp(m_level);
     }
-    if (nextState == State::Victory) {
-        emit won(elapsedMs(), m_score);
-    } else if (nextState == State::Over) {
+    if (outcome.nextState == State::Victory) {
+        emit won(elapsedMs());
+    } else if (outcome.nextState == State::Over) {
         emit ended(m_score, m_lines);
     }
 }
@@ -952,7 +1085,10 @@ void Engine::startStopwatch()
         return;
     }
     m_stopwatch.start();
-    m_clockTimer.start();
+    // Only poll elapsedMsChanged while the Sprint 40L HUD stopwatch is displayed.
+    if (m_mode == Mode::Sprint40) {
+        m_clockTimer.start();
+    }
 }
 
 void Engine::pauseStopwatch()
@@ -960,7 +1096,7 @@ void Engine::pauseStopwatch()
     if (!m_stopwatch.isValid()) {
         return;
     }
-    m_accumulatedElapsedMs += static_cast<int>(m_stopwatch.elapsed());
+    m_accumulatedElapsedMs = elapsedMs();
     m_stopwatch.invalidate();
     m_clockTimer.stop();
     emit elapsedMsChanged();

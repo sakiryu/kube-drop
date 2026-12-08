@@ -6,7 +6,6 @@
 #include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
-#include <QVariantList>
 #include <QtQml/qqmlregistration.h>
 
 #include <cstdint>
@@ -30,12 +29,11 @@ class Engine : public QObject
     Q_PROPERTY(int score READ score NOTIFY scoreChanged FINAL)
     Q_PROPERTY(int level READ level NOTIFY levelChanged FINAL)
     Q_PROPERTY(int lines READ lines NOTIFY linesChanged FINAL)
-    Q_PROPERTY(int remainingLines READ remainingLines NOTIFY remainingLinesChanged FINAL)
+    Q_PROPERTY(int sprintTargetLines READ sprintTargetLines CONSTANT FINAL)
     Q_PROPERTY(int elapsedMs READ elapsedMs NOTIFY elapsedMsChanged FINAL)
     Q_PROPERTY(int nextPiece READ nextPiece NOTIFY nextPieceChanged FINAL)
     Q_PROPERTY(int holdPiece READ holdPiece NOTIFY holdPieceChanged FINAL)
     Q_PROPERTY(bool canHold READ canHold NOTIFY canHoldChanged FINAL)
-    Q_PROPERTY(int combo READ combo NOTIFY comboChanged FINAL)
     Q_PROPERTY(int pulseCharge READ pulseCharge NOTIFY pulseChanged FINAL)
     Q_PROPERTY(int pulseTarget READ pulseTarget CONSTANT FINAL)
     Q_PROPERTY(bool pulseReady READ pulseReady NOTIFY pulseChanged FINAL)
@@ -78,7 +76,7 @@ public:
     int score() const noexcept;
     int level() const noexcept;
     int lines() const noexcept;
-    int remainingLines() const noexcept;
+    int sprintTargetLines() const noexcept;
     int elapsedMs() const noexcept;
     int nextPiece() const noexcept;
     int holdPiece() const noexcept;
@@ -115,52 +113,72 @@ signals:
     void scoreChanged();
     void levelChanged();
     void linesChanged();
-    void remainingLinesChanged();
     void elapsedMsChanged();
     void nextPieceChanged();
     void holdPieceChanged();
     void canHoldChanged();
-    void comboChanged();
     void pulseChanged();
 
     void pieceMoved();
     void pieceRotated();
     void pieceLocked(int dropDistance, bool hardDropped);
-    void pulseTriggered(int settledCells, int cascadeLines);
-    void linesCleared(int count, int combo, const QVariantList &rows);
+    void pulseTriggered(int cascadeLines);
+    void linesCleared(int count, int combo, bool fromPulse);
     void levelUp(int newLevel);
     void ended(int finalScore, int totalLines);
-    void won(int elapsedMs, int finalScore);
+    void won(int elapsedMs);
 
 private:
+    enum class ClearSource { PieceLock, GravityPulse };
+    enum class AfterClear { Resume, Pause };
+
+    struct ClearOutcome
+    {
+        State nextState = State::Playing;
+        bool didLevelUp = false;
+        int nextPulseCharge = 0;
+    };
+
+    static Config sanitizeConfig(Config config) noexcept;
     static int gravityIntervalMs(int level) noexcept;
     static int lineClearPoints(int count, int level) noexcept;
 
-    void setScore(int newScore);
-    void setLevel(int newLevel);
-    void setLines(int newLines);
-    void setCombo(int newCombo);
-    void setCanHold(bool allowed);
-    void setHoldPiece(PieceType piece);
+    template <typename T>
+    void setProperty(T &field, T value, void (Engine::*signal)())
+    {
+        if (field == value) {
+            return;
+        }
+        field = value;
+        emit (this->*signal)();
+    }
+
+    bool computePulseAvailable(int charge) const;
     void setPulseCharge(int charge);
     void updatePulseAvailability();
+    void notifyNextPieceIfChanged(int prevNext);
 
     void resetSession(Mode newMode);
-    void haltRound(State finalState);
+    bool haltRound(State finalState);
+    void endWithTopOut();
     void ensureBagReady();
     void refillBag();
+    PieceType popNextPiece();
     PieceType takeNextPiece();
     bool spawnPieceType(PieceType type);
+    void applyActivePiece(const PieceState &candidate);
     bool resolveActivePieceOverlap();
     bool moveHorizontal(int dx);
     bool tryMove(int dx, int dy);
     bool tryRotate(int delta);
     bool isGrounded() const;
-    bool refreshLockTimer(bool isManipulation);
+    void syncLockTimer();
+    bool handleGroundedManipulation();
     void stepGravity();
-    void lockActivePiece(int dropDistance, bool hardDropped);
-    QVariantList beginLineClear(bool isPulseClear);
-    void finishLineClear(bool pauseAfter = false);
+    void lockActivePiece(int dropDistance = 0, bool hardDropped = false);
+    int beginLineClear(ClearSource source);
+    ClearOutcome applyClearRewards(int clearedCount, ClearSource source);
+    void finishLineClear(AfterClear afterClear = AfterClear::Resume);
     void startStopwatch();
     void pauseStopwatch();
     void resetStopwatch();
@@ -187,8 +205,8 @@ private:
     PieceState m_activePiece{};
     PieceType m_holdPiece = PieceType::None;
     bool m_canHold = true;
-    int m_lockResets = 0;
-    int m_lowestPieceY = 0;
+    int m_lockResets = 0;   // manipulation resets since reaching m_lowestPieceY (max MaxLockResets)
+    int m_lowestPieceY = 0; // deepest row reached by the active piece; descending resets lock count
     int m_remainingGravityMs = 0;
     int m_remainingLockMs = 0;
 
@@ -197,10 +215,10 @@ private:
     int m_score = 0;
     int m_level = 1;
     int m_lines = 0;
-    int m_combo = -1;
+    int m_combo = -1; // -1 = no streak, 0 = first clear, >= 1 = consecutive combo
     int m_pulseCharge = 0;
     bool m_pulseAvailable = false;
-    bool m_isPulseClear = false;
+    ClearSource m_clearSource = ClearSource::PieceLock;
     int m_accumulatedElapsedMs = 0;
 };
 

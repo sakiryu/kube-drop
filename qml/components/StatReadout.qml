@@ -1,7 +1,7 @@
 import QtQuick
 import KubeDropUI
 
-Column {
+Item {
     id: root
 
     property string label: ""
@@ -11,30 +11,61 @@ Column {
     property int labelSize: 9
     property int valueSize: 10
 
-    spacing: 4
+    implicitWidth: Math.max(labelText.implicitWidth,
+                            valueText.implicitWidth,
+                            captionText.visible ? captionText.implicitWidth : 0) + 4
+    implicitHeight: contentColumn.implicitHeight
 
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.label
-        color: Style.textMuted
-        font.family: Style.fontPixel
-        font.pixelSize: root.labelSize
-    }
+    Column {
+        id: contentColumn
 
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.value
-        color: root.valueColor
-        font.family: Style.fontDisplay
-        font.pixelSize: root.valueSize
-    }
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 4
 
-    Text {
-        visible: root.caption.length > 0
-        anchors.horizontalCenter: parent.horizontalCenter
-        text: root.caption
-        color: Style.textMuted
-        font.family: Style.fontPixel
-        font.pixelSize: 9
+        Text {
+            id: labelText
+
+            width: Math.max(0, parent.width - 4)
+            anchors.horizontalCenter: parent.horizontalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: root.label
+            color: Style.textMuted
+            font.family: Style.fontPixel
+            font.pixelSize: root.labelSize
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
+        }
+
+        Text {
+            id: valueText
+
+            objectName: "statValueText"
+            width: Math.max(0, parent.width - 4)
+            anchors.horizontalCenter: parent.horizontalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: root.value
+            color: root.valueColor
+            font.family: Style.fontDisplay
+            font.pixelSize: root.valueSize
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
+        }
+
+        Text {
+            id: captionText
+
+            visible: root.caption.length > 0
+            width: Math.max(0, parent.width - 4)
+            anchors.horizontalCenter: parent.horizontalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: root.caption
+            color: Style.textMuted
+            font.family: Style.fontPixel
+            font.pixelSize: 9
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 6
+        }
     }
 }
