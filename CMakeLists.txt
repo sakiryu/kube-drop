@@ -214,26 +214,80 @@ if(BUILD_TESTING AND NOT ANDROID AND NOT IOS)
 
     kubedrop_add_test(TestCore tests/TestCore.cpp KubeDropCore)
     kubedrop_add_test(TestEngine tests/TestEngine.cpp KubeDropEngine KubeDropEngineplugin)
+
+    if(TARGET appKubeDrop_copy_qml)
+        find_package(Qt6 REQUIRED COMPONENTS QuickTest)
+
+        add_executable(TestQml
+            tests/TestQml.cpp
+            src/ui/BlockImageProvider.h
+            src/ui/BlockImageProvider.cpp
+        )
+        add_dependencies(TestQml appKubeDrop_copy_qml)
+        qt_add_resources(TestQml TestQmlSources
+            PREFIX "/"
+            FILES
+                ${QML_FILES}
+                assets/fonts/PressStart2P-Regular.ttf
+                assets/fonts/Silkscreen-Bold.ttf
+                assets/fonts/Silkscreen-Regular.ttf
+        )
+        target_include_directories(TestQml PRIVATE src/ui)
+        target_link_libraries(TestQml PRIVATE
+            KubeDropEngine
+            KubeDropEngineplugin
+            Qt6::Quick
+            Qt6::QuickTest
+        )
+        target_compile_definitions(TestQml PRIVATE
+            QUICK_TEST_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/qml"
+            KUBEDROP_QML_IMPORT_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+            KUBEDROP_QML_MOCK_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/qml/mocks"
+        )
+        kubedrop_configure_target(TestQml)
+
+        get_filename_component(_qt6_prefix "${Qt6_DIR}/../../.." ABSOLUTE)
+        add_test(NAME TestQml COMMAND TestQml)
+        set_tests_properties(TestQml PROPERTIES
+            ENVIRONMENT
+                "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_FORCE_STDERR_LOGGING=1"
+            ENVIRONMENT_MODIFICATION
+                "QT_PLUGIN_PATH=path_list_prepend:${_qt6_prefix}/plugins;QML_IMPORT_PATH=path_list_prepend:${_qt6_prefix}/qml"
+        )
+        if(WIN32)
+            set_property(TEST TestQml APPEND PROPERTY
+                ENVIRONMENT_MODIFICATION
+                    "PATH=path_list_prepend:$<TARGET_FILE_DIR:Qt6::Core>"
+            )
+        endif()
+    endif()
 endif()
 
-# 5. QDoc documentation target (generates docs/html from docs/kubedrop.qdoc and C++ comments)
+# 5. QDoc documentation target (writes HTML tutorial & API reference into build/docs/html)
 find_program(QDOC_EXECUTABLE
     NAMES qdoc
     HINTS "${Qt6_DIR}/../../../bin"
 )
 if(QDOC_EXECUTABLE)
-    get_target_property(_qt_core_inc Qt6::Core INTERFACE_INCLUDE_DIRECTORIES)
-    get_target_property(_qt_qml_inc Qt6::Qml INTERFACE_INCLUDE_DIRECTORIES)
     set(_qdoc_includes)
-    foreach(_inc IN LISTS _qt_core_inc _qt_qml_inc)
-        list(APPEND _qdoc_includes "-I${_inc}")
+    foreach(_qt_target IN ITEMS Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick)
+        get_target_property(_qt_inc ${_qt_target} INTERFACE_INCLUDE_DIRECTORIES)
+        if(_qt_inc)
+            foreach(_inc IN LISTS _qt_inc)
+                if(_inc AND NOT _inc MATCHES "^\\$<")
+                    list(APPEND _qdoc_includes "-I${_inc}")
+                endif()
+            endforeach()
+        endif()
     endforeach()
     list(REMOVE_DUPLICATES _qdoc_includes)
 
+    set(_qdoc_output_dir "${CMAKE_CURRENT_BINARY_DIR}/docs/html")
     add_custom_target(docs
-        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_SOURCE_DIR}/docs/html"
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_qdoc_output_dir}"
         COMMAND "${QDOC_EXECUTABLE}"
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/kubedrop.qdocconf"
+            --outputdir "${_qdoc_output_dir}"
             ${_qdoc_includes}
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         COMMENT "Generating KubeDrop HTML tutorial & API reference with QDoc"

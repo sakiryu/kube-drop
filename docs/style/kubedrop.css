@@ -1,4 +1,4 @@
-/* KubeDrop Developer Documentation — Clean Modern Tech-Tutorial Stylesheet */
+/* KubeDrop QDoc stylesheet */
 
 :root {
     --bg: #f8f9fc;
@@ -199,9 +199,11 @@ a:hover {
     margin: 0 0 28px;
 }
 
-.toc h3 {
+.toc h3,
+.toc > p:first-child {
     margin: 0 0 10px;
     font-size: 13px;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.08em;
     color: var(--text-muted);
@@ -295,13 +297,22 @@ table.generic td:has(img) {
 }
 
 /* Tables */
+.table {
+    overflow-x: auto;
+}
+
 table.generic,
 table.alignedsummary,
-table.valuelist {
+table.valuelist,
+table.annotated {
     width: 100%;
     border-collapse: collapse;
     margin: 18px 0 24px;
     font-size: 14.5px;
+}
+
+table.alignedsummary.requisites {
+    margin: 12px 0 18px;
 }
 
 table.generic th,
@@ -316,14 +327,27 @@ table.valuelist th {
 
 table.generic td,
 table.alignedsummary td,
-table.valuelist td {
+table.valuelist td,
+table.annotated td {
     padding: 10px 14px;
     border: 1px solid var(--border);
     vertical-align: top;
 }
 
+table.annotated td p {
+    margin: 0;
+}
+
+table.annotated td.tblName {
+    width: 34%;
+    white-space: nowrap;
+    font-family: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-weight: 600;
+}
+
 table.alignedsummary tr:nth-child(even),
-table.generic tr.even {
+table.generic tr.even,
+table.annotated tr.even {
     background: #fafbfe;
 }
 
@@ -334,7 +358,41 @@ table.generic tr.even {
     color: var(--text-muted);
 }
 
-/* Callouts & QDoc Notes */
+/* Two-column property & member summary tables */
+table.propsummary {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0 24px;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+table.propsummary td {
+    width: 50%;
+    padding: 14px 18px;
+    vertical-align: top;
+    border: none;
+}
+
+table.propsummary ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+li.fn {
+    font-family: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin: 0 0 4px;
+}
+
+li.fn:last-child {
+    margin-bottom: 0;
+}
+
+/* Callouts & QDoc Admonitions */
+.admonition,
 .note,
 .warning,
 .important {
@@ -344,30 +402,64 @@ table.generic tr.even {
     font-size: 15px;
 }
 
-.note,
-p:has(> b:first-child) {
-    /* Let standard QDoc "Note:" paragraphs remain readable; explicit styling below */
+.admonition p:last-child {
+    margin-bottom: 0;
 }
 
-div.note {
+div.note,
+div.admonition.note {
     background: #eef9fc;
     border-left: 4px solid var(--cyan);
 }
 
-div.important {
+div.important,
+div.admonition.important {
     background: #fdf0f6;
     border-left: 4px solid var(--magenta);
 }
 
-/* C++ API Function Headings */
-.fn {
+div.warning,
+div.admonition.warning {
+    background: #fff8e6;
+    border-left: 4px solid #e6a100;
+}
+
+.func .admonition.note {
+    margin: 10px 0 18px;
+    padding: 9px 14px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+/* C++ API Reference Chrome & Function Headings */
+.small-subtitle {
+    display: inline-block;
+    margin: -10px 0 16px;
+    font-family: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, monospace;
+    font-size: 13.5px;
+    color: var(--text-muted);
+}
+
+h3.fn {
     background: var(--surface-alt);
     border-left: 4px solid var(--cyan);
     padding: 10px 14px;
     border-radius: 4px;
-    font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+    font-family: "Cascadia Code", "JetBrains Mono", Consolas, "SFMono-Regular", Menlo, monospace;
     font-size: 14.5px;
     margin: 24px 0 12px;
+    overflow-x: auto;
+}
+
+h3.fn code.details.extra {
+    background: rgba(108, 60, 233, 0.10);
+    color: var(--violet);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-right: 6px;
+    vertical-align: 1px;
 }
 
 /* Footer */
@@ -390,5 +482,16 @@ div.important {
     }
     h1.title {
         font-size: 25px;
+    }
+    .memItemLeft,
+    table.annotated td.tblName {
+        white-space: normal;
+    }
+    table.propsummary td {
+        display: block;
+        width: 100%;
+    }
+    table.propsummary td + td {
+        padding-top: 0;
     }
 }

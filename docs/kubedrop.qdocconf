@@ -8,14 +8,15 @@ locationinfo = false
 
 headerdirs = ../src
 sourcedirs = ../src .
+exampledirs = ..
 imagedirs = images
 
 sources.fileextensions = "*.cpp *.qdoc"
 headers.fileextensions = "*.h"
 
-includepaths = -I../src/core -I../src/model -I../src/engine
+includepaths = -I../src/core -I../src/model -I../src/engine -I../src/ui
 
-navigation.landingpage = "How to Build KubeDrop with C++17, Qt 6, and Felgo 4"
+navigation.landingpage = "How to Build KubeDrop with C++20, Qt 6, and Felgo 4"
 navigation.landingtitle = "KubeDrop Developer Tutorial"
 navigation.cppclassespage = "KubeDrop C++ Classes"
 
@@ -33,7 +34,7 @@ HTML.postheader = \
     "<header class=\"kd-topbar\">\n" \
     "  <div class=\"kd-topbar-inner\">\n" \
     "    <a class=\"kd-brand\" href=\"index.html\">\n" \
-    "      <span class=\"kd-brand-badge\">FELGO 4 &middot; QT 6 &middot; C++17</span>\n" \
+    "      <span class=\"kd-brand-badge\">FELGO 4 &middot; QT 6 &middot; C++20</span>\n" \
     "      <span class=\"kd-brand-title\">KubeDrop Documentation</span>\n" \
     "    </a>\n" \
     "    <nav class=\"kd-nav\">\n" \
@@ -54,5 +55,5 @@ HTML.postpostheader = \
 HTML.footer = \
     "</main>\n" \
     "<footer class=\"kd-footer\">\n" \
-    "  KubeDrop 1.0.0 &middot; Pure C++17 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc\n" \
+    "  KubeDrop 1.0.0 &middot; Pure C++20 Core + Qt 6 QML Bridge + Felgo 4 UI &middot; Generated with QDoc\n" \
     "</footer>\n"
